@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Playfair Display", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #FDFBF7;
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F6F0E6;
+  --color-ink: #1F1216;
+  --color-ink-muted: #66555A;
+  --color-hairline: #EAE1D5;
+  --color-garnet: #9F1239;
+  --color-garnet-dark: #881337;
+  --color-velvet: #260A14;
+  --color-brass: #C8942E;
+  --color-gold-soft: #E8C574;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: #FDFBF7;
+    color: #1F1216;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-serif);
+    text-wrap: balance;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Motivo geométrico Samakaka subtil em barra festiva (3px) */
+.samakaka-accent-rule {
+  background-image: repeating-linear-gradient(
+    90deg,
+    #9F1239 0px,
+    #9F1239 22px,
+    #C8942E 22px,
+    #C8942E 32px,
+    #260A14 32px,
+    #260A14 42px,
+    #E8C574 42px,
+    #E8C574 52px
+  );
+}
+
+.font-calligraphy-title {
+  font-family: "Great Vibes", "Playfair Display", Georgia, serif;
+}
+
+.font-cormorant {
+  font-family: "Cormorant Garamond", Georgia, serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .printable-document-sheet {
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    max-width: 100% !important;
+    break-inside: avoid;
+  }
+}

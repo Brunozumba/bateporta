@@ -1,0 +1,6 @@
+{
+  "name": "Kudissanga — Alambamentos e Casamentos em Angola",
+  "description": "Sistema completo de realização, compras e gestão de Apresentações, Pedidos, Alambamentos e Casamentos em Angola.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
