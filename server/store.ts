@@ -12,7 +12,7 @@ import type {
   UserAccountType,
 } from '../src/types';
 import { CATALOG_PRODUCTS } from '../src/data/catalog';
-import { PATEPORTAS_PACKAGES } from '../src/data/packages';
+import { BATEPORTA_PACKAGES } from '../src/data/packages';
 import { INITIAL_STATE } from '../src/data/initialData';
 import { getRequestDatabase, markRequestDatabaseDirty } from './postgres-store';
 
@@ -87,7 +87,7 @@ export const DEFAULT_PROMOTIONS: PromotionsConfig = {
       headline: 'Complete toda a Lista do Dote em Kwanzas',
       highlightText: 'com entrega nas 18 províncias.',
       subtitle:
-        'Panos Samakaka de gala, baús de enxoval, fato do pai e bebidas tradicionais com curadoria BatePorta e cupão PATE10 ativo na boutique.',
+        'Panos Samakaka de gala, baús de enxoval, fato do pai e bebidas tradicionais com curadoria BatePorta e cupão BATE10 ativo na boutique.',
       ctaLabel: 'Explorar Boutique Oficial',
       ctaSection: 'loja',
       image: '/src/assets/images/product_alambamento_enxoval_1797244815830.jpg',
@@ -111,9 +111,9 @@ export const DEFAULT_PROMOTIONS: PromotionsConfig = {
       id: 'camp-1',
       title: 'Campanha Alambamento Real 2026',
       description:
-        'Desconto imediato de 10% em kits de Alambamento, panos Samakaka e alianças usando o código PATE10 no cesto de compras.',
-      ribbonText: 'Campanha Alambamento Real · Use o cupão PATE10 para 10% de desconto na Boutique',
-      discountLabel: '10% OFF · PATE10',
+        'Desconto imediato de 10% em kits de Alambamento, panos Samakaka e alianças usando o código BATE10 no cesto de compras.',
+      ribbonText: 'Campanha Alambamento Real · Use o cupão BATE10 para 10% de desconto na Boutique',
+      discountLabel: '10% OFF · BATE10',
       targetSection: 'loja',
       active: true,
     },
@@ -131,7 +131,7 @@ export const DEFAULT_PROMOTIONS: PromotionsConfig = {
   discounts: [
     {
       id: 'disc-1',
-      code: 'PATE10',
+      code: 'BATE10',
       description: '10% de desconto em artigos de Alambamento e Casamento na Boutique BatePorta',
       discountPercent: 10,
       minOrderKz: 100000,
@@ -154,7 +154,7 @@ export const DEFAULT_PROMOTIONS: PromotionsConfig = {
       title: 'Campanha Especial de Alambamento & Casamento',
       message:
         'Aproveite 10% de desconto imediato na Boutique BatePorta em conjuntos de dote, panos Samakaka e alianças em Ouro 18k. Válido para todas as 18 províncias de Angola.',
-      couponCode: 'PATE10',
+      couponCode: 'BATE10',
       ctaLabel: 'Aproveitar na Boutique',
       ctaSection: 'loja',
       delaySeconds: 12,
@@ -285,7 +285,7 @@ export function createDefaultDb(): ServerDatabase {
     adminPasswordHash: null,
     users: [],
     catalog: JSON.parse(JSON.stringify(CATALOG_PRODUCTS)) as CatalogProduct[],
-    packages: JSON.parse(JSON.stringify(PATEPORTAS_PACKAGES)) as ServicePackage[],
+    packages: JSON.parse(JSON.stringify(BATEPORTA_PACKAGES)) as ServicePackage[],
     promotions: JSON.parse(JSON.stringify(DEFAULT_PROMOTIONS)) as PromotionsConfig,
     intermediaries: [],
   };
@@ -344,7 +344,7 @@ export function getDb(): ServerDatabase {
         packages:
           Array.isArray(parsed.packages) && parsed.packages.length > 0
             ? parsed.packages
-            : (JSON.parse(JSON.stringify(PATEPORTAS_PACKAGES)) as ServicePackage[]),
+            : (JSON.parse(JSON.stringify(BATEPORTA_PACKAGES)) as ServicePackage[]),
         promotions,
         intermediaries: Array.isArray(parsed.intermediaries) ? parsed.intermediaries : [],
       };
