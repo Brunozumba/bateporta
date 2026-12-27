@@ -298,20 +298,26 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </>
           )}
 
-          <div>
-            <label className="block text-xs font-medium text-[#260A14] mb-1">
-              Endereço de E-mail
-            </label>
-            <input
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="nome@exemplo.ao"
-              className="w-full px-3.5 py-2 text-sm border border-[#EAE1D5] rounded-lg focus:outline-none focus:border-[#9F1239]"
-            />
-          </div>
+          {mode === 'reset' ? (
+            <p className="text-xs text-[#66555A]">
+              Código solicitado para <strong>{email}</strong>
+            </p>
+          ) : (
+            <div>
+              <label className="block text-xs font-medium text-[#260A14] mb-1">
+                Endereço de E-mail
+              </label>
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="nome@exemplo.ao"
+                className="w-full px-3.5 py-2 text-sm border border-[#EAE1D5] rounded-lg focus:outline-none focus:border-[#9F1239]"
+              />
+            </div>
+          )}
 
           {mode === 'reset' && (
             <div>
