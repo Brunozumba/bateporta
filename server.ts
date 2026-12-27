@@ -40,7 +40,7 @@ import type {
   VendorStoreDirectoryItem,
 } from './src/types';
 import { getDeliveryFeeKz } from './src/utils/format';
-import { initializePostgresStore, withDatabaseRequest } from './server/postgres-store';
+import { consumeAuthAttempt, initializePostgresStore, withDatabaseRequest } from './server/postgres-store';
 
 interface AuthenticatedRequest extends Request {
   auth?: AuthTokenPayload;
@@ -71,8 +71,25 @@ const ALLOWED_LOCAL_IMAGES = new Set([
 // Lightweight in-memory rate limiter for auth endpoints
 const authAttempts = new Map<string, { count: number; resetAt: number }>();
 
-function rateLimitAuth(req: Request, res: Response, next: NextFunction): void {
+async function rateLimitAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
+
+  if (process.env.DATABASE_URL) {
+    try {
+      const result = await consumeAuthAttempt(ip);
+      if (!result.allowed) {
+        res.status(429).json({
+          error: 'Demasiadas tentativas de autenticação. Aguarde alguns minutos.',
+        });
+        return;
+      }
+      next();
+    } catch (error) {
+      console.error('BatePorta authentication rate-limit error:', error);
+      res.status(503).json({ error: 'A autenticação está temporariamente indisponível.' });
+    }
+    return;
+  }
   const now = Date.now();
   const entry = authAttempts.get(ip);
   if (!entry || entry.resetAt < now) {
@@ -246,6 +263,10 @@ function buildPartnerStoresDirectory(): VendorStoreDirectoryItem[] {
 }
 
 async function startServer() {
+  if (IS_PROD && !process.env.DATABASE_URL) {
+    throw new Error('DATABASE_URL é obrigatório em produção. O armazenamento local não é suportado.');
+  }
+
   if (process.env.DATABASE_URL) {
     const database = await initializePostgresStore(createDefaultDb());
     setCachedDb(database);
