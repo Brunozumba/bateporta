@@ -127,6 +127,10 @@ function requireUser(req: AuthenticatedRequest, res: Response, next: NextFunctio
     res.status(401).json({ error: 'Conta não encontrada.' });
     return;
   }
+  if ((payload.tokenVersion ?? 0) !== (user.tokenVersion || 0)) {
+    res.status(401).json({ error: 'A sessão foi invalidada. Entre novamente.' });
+    return;
+  }
   if (user.status === 'suspenso') {
     res.status(403).json({ error: 'Esta conta encontra-se suspensa pela administração.' });
     return;
@@ -386,6 +390,7 @@ async function startServer() {
       storeCategory,
       passwordHash: hashPassword(password),
       status: 'ativo' as const,
+      tokenVersion: 0,
       createdAt: new Date().toISOString().slice(0, 10),
       workspace,
     };
@@ -399,6 +404,7 @@ async function startServer() {
       accountType: record.accountType,
       email: record.email,
       name: record.name,
+      tokenVersion: record.tokenVersion || 0,
     });
     res.status(201).json({
       token,
@@ -443,6 +449,7 @@ async function startServer() {
       accountType: user.accountType,
       email: user.email,
       name: user.name,
+      tokenVersion: user.tokenVersion || 0,
     });
     res.json({
       token,
