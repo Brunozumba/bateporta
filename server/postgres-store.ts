@@ -182,7 +182,7 @@ async function persistSnapshot(context: DatabaseRequestContext): Promise<void> {
   const userIds = db.users.map((user) => user.id);
   const relationIds = db.intermediaries.map((relation) => relation.id);
 
-  const queries = [
+  const queries: any[] = [
     sql\`UPDATE platform_state
       SET admin_password_hash = \${db.adminPasswordHash},
           catalog = \${JSON.stringify(db.catalog)}::jsonb,
