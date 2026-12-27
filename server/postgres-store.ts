@@ -333,8 +333,11 @@ export async function consumeAuthAttempt(ipAddress: string): Promise<{ allowed: 
   }
   const bucketKey = createHmac('sha256', secret).update(ipAddress).digest('hex');
   const sql = getSql();
-  const rows = await sql`INSERT INTO auth_rate_limits (bucket_key, attempts, reset_at)
-    VALUES (${bucketKey}, 1, NOW() + INTERVAL '15 minutes')
+  const rows = await sql`WITH expired AS (
+      DELETE FROM auth_rate_limits WHERE reset_at < NOW() - INTERVAL '1 day'
+    ), bucket AS (
+      INSERT INTO auth_rate_limits (bucket_key, attempts, reset_at)
+      VALUES (${bucketKey}, 1, NOW() + INTERVAL '15 minutes')
     ON CONFLICT (bucket_key) DO UPDATE SET
       attempts = CASE
         WHEN auth_rate_limits.reset_at <= NOW() THEN 1
@@ -345,7 +348,9 @@ export async function consumeAuthAttempt(ipAddress: string): Promise<{ allowed: 
         ELSE auth_rate_limits.reset_at
       END,
       updated_at = NOW()
-    RETURNING attempts` as unknown as Array<{ attempts: number | string }>;
+      RETURNING attempts
+    )
+    SELECT attempts FROM bucket` as unknown as Array<{ attempts: number | string }>;
   const attempts = Number(rows[0]?.attempts || 1);
   return { allowed: attempts <= 40, attempts };
 }
