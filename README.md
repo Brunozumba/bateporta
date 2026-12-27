@@ -58,7 +58,8 @@ Nunca coloque segredos reais no GitHub. Use variáveis encriptadas na Vercel.
 
 ## Vercel
 
-- Framework: Vite / Express
+- Framework: Vite com função Node.js Express em `api/[...path].ts`.
+- As rotas `/api/*` são encaminhadas para a aplicação Express; `server.ts` exporta `createApp()` e só abre `app.listen()` em execução local.
 - Build command: `npm run build`
 - Output directory: `public`
 - Node.js: 22.x
