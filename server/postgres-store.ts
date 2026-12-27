@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { createHmac } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import type { NextFunction, Request, Response } from 'express';
 import type { ServerDatabase } from './store';
@@ -248,6 +249,31 @@ async function persistSnapshot(context: DatabaseRequestContext): Promise<void> {
   }
   context.revision = Number(updatedState[0].revision);
   context.dirty = false;
+}
+
+
+export async function consumeAuthAttempt(ipAddress: string): Promise<{ allowed: boolean; attempts: number }> {
+  const secret = process.env.SESSION_SECRET?.trim();
+  if (!secret || secret.length < 32) {
+    throw new Error('SESSION_SECRET não está configurado correctamente.');
+  }
+  const bucketKey = createHmac('sha256', secret).update(ipAddress).digest('hex');
+  const sql = getSql();
+  const rows = await sql`INSERT INTO auth_rate_limits (bucket_key, attempts, reset_at)
+    VALUES (${bucketKey}, 1, NOW() + INTERVAL '15 minutes')
+    ON CONFLICT (bucket_key) DO UPDATE SET
+      attempts = CASE
+        WHEN auth_rate_limits.reset_at <= NOW() THEN 1
+        ELSE auth_rate_limits.attempts + 1
+      END,
+      reset_at = CASE
+        WHEN auth_rate_limits.reset_at <= NOW() THEN NOW() + INTERVAL '15 minutes'
+        ELSE auth_rate_limits.reset_at
+      END,
+      updated_at = NOW()
+    RETURNING attempts`;
+  const attempts = Number(rows[0]?.attempts || 1);
+  return { allowed: attempts <= 40, attempts };
 }
 
 export function withDatabaseRequest(req: Request, res: Response, next: NextFunction): void {
