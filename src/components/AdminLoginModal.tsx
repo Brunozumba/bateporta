@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Lock, X } from 'lucide-react';
 import { fetchAdminStatus, loginAdmin, setupAdminPassword } from '../services/api';
-import { BatePortaLogo } from './BatePortaLogo';
+import { BatePortaLogo } from './PatePortasLogo';
 
 interface AdminLoginModalProps {
   open: boolean;
