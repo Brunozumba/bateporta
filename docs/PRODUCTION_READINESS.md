@@ -45,8 +45,8 @@ A existência de componentes e rotas não substitui testes funcionais de ponta a
 1. Executar o workflow GitHub Actions e corrigir todos os erros de TypeScript/build.
 2. Testar autenticação, recuperação de palavra-passe, concorrência, encomendas, permissões e CRUD administrativo contra Neon.
 3. Verificar que os registos JSON locais antigos, se existirem fora do Git, são importados antes de desligar o armazenamento antigo.
-4. Configurar `RESEND_API_KEY` e `RESEND_FROM_EMAIL` com um remetente verificado; definir `ADMIN_PASSCODE` pelo proprietário.
-5. Confirmar rotas SPA, imagens, assets, saúde da API e comportamento de erros no preview Vercel.
+4. Configurar `RESEND_API_KEY` e `RESEND_FROM_EMAIL` com um remetente verificado; definir `ADMIN_PASSCODE` (mínimo 16 caracteres) pelo proprietário.
+5. Criar o preview Vercel. A API de deployments devolveu HTTP 402 por exceder o limite diário de 100 deployments; é necessário aguardar a reposição do limite ou resolver a restrição de billing. Depois, confirmar rotas SPA, imagens, assets, saúde da API e comportamento de erros.
 6. Rever a granularidade da auditoria e a retenção operacional; o registo actual identifica rota, método, papel e contagens, mas ainda não guarda o actor ID nem diferenças campo-a-campo.
 7. Fazer uma revisão de segurança final, incluindo protecção contra CSRF/XSS, validação de payloads e limites de tamanho.
 
