@@ -27,7 +27,7 @@ import {
   ServicePackage,
 } from './types';
 import { CATALOG_PRODUCTS } from './data/catalog';
-import { PATEPORTAS_PACKAGES } from './data/packages';
+import { BATEPORTA_PACKAGES } from './data/packages';
 import { INITIAL_STATE } from './data/initialData';
 import { generateId } from './utils/format';
 import {
@@ -63,7 +63,7 @@ import { ImbondeiroIcon } from './components/AfricanMotifs';
 export default function App() {
   // Server-backed live catalog, packages & admin promotions
   const [catalog, setCatalog] = useState<CatalogProduct[]>(CATALOG_PRODUCTS);
-  const [packages, setPackages] = useState<ServicePackage[]>(PATEPORTAS_PACKAGES);
+  const [packages, setPackages] = useState<ServicePackage[]>(BATEPORTA_PACKAGES);
   const [promotions, setPromotions] = useState<PromotionsConfig>({
     slides: [],
     campaigns: [],
