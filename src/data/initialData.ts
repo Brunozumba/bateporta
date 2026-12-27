@@ -1,6 +1,6 @@
 import { AppState } from '../types';
 
-export const STORAGE_KEY = 'pateportas_angola_state_v2';
+export const STORAGE_KEY = 'bateporta_angola_state_v3';
 
 export const INITIAL_STATE: AppState = {
   profile: {
@@ -220,7 +220,7 @@ export const INITIAL_STATE: AppState = {
       actualPriceKz: 195000,
       status: 'comprado',
       linkedProductId: 'prod-panos-samakaka-luxo',
-      notes: 'Adquirido na Loja PatePortas (Encomenda #PP-2026-1018).',
+      notes: 'Adquirido na Loja BatePorta (Encomenda #PP-2026-1018).',
     },
     {
       id: 'alamb-3',
@@ -376,7 +376,7 @@ export const INITIAL_STATE: AppState = {
       phase: 'pedido',
       category: 'Protocolo & Panos',
       title: 'Encomenda #PP-2026-1018 (Panos Samakaka + Kit Carta)',
-      vendor: 'Loja PatePortas',
+      vendor: 'Loja BatePorta',
       plannedKz: 285000,
       paidKz: 285000,
       dueDate: '2026-06-02',
