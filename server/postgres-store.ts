@@ -154,8 +154,8 @@ export async function initializePostgresStore(defaults: ServerDatabase): Promise
   await ensureSchema();
   const sql = getSql();
   await sql`INSERT INTO platform_state (id, admin_password_hash, catalog, packages, promotions)
-    VALUES (1, \${defaults.adminPasswordHash}, \${JSON.stringify(defaults.catalog)}::jsonb,
-      \${JSON.stringify(defaults.packages)}::jsonb, \${JSON.stringify(defaults.promotions)}::jsonb)
+    VALUES (1, ${defaults.adminPasswordHash}, ${JSON.stringify(defaults.catalog)}::jsonb,
+      ${JSON.stringify(defaults.packages)}::jsonb, ${JSON.stringify(defaults.promotions)}::jsonb)
     ON CONFLICT (id) DO NOTHING`;
   const snapshot = await loadSnapshot();
   return snapshot.db;
@@ -185,13 +185,13 @@ async function persistSnapshot(context: DatabaseRequestContext): Promise<void> {
 
   const queries: any[] = [
     sql`UPDATE platform_state
-      SET admin_password_hash = \${db.adminPasswordHash},
-          catalog = \${JSON.stringify(db.catalog)}::jsonb,
-          packages = \${JSON.stringify(db.packages)}::jsonb,
-          promotions = \${JSON.stringify(db.promotions)}::jsonb,
+      SET admin_password_hash = ${db.adminPasswordHash},
+          catalog = ${JSON.stringify(db.catalog)}::jsonb,
+          packages = ${JSON.stringify(db.packages)}::jsonb,
+          promotions = ${JSON.stringify(db.promotions)}::jsonb,
           revision = revision + 1,
           updated_at = NOW()
-      WHERE id = 1 AND revision = \${context.revision}
+      WHERE id = 1 AND revision = ${context.revision}
       RETURNING revision`
   ];
 
@@ -199,11 +199,11 @@ async function persistSnapshot(context: DatabaseRequestContext): Promise<void> {
     queries.push(sql`INSERT INTO user_accounts
       (id, name, email, phone, account_type, store_name, store_category,
        password_hash, status, created_at, workspace, updated_at)
-      SELECT \${user.id}, \${user.name}, \${user.email}, \${user.phone},
-        \${user.accountType}, \${user.storeName || null}, \${user.storeCategory || null},
-        \${user.passwordHash}, \${user.status}, \${user.createdAt}::date,
-        \${JSON.stringify(user.workspace)}::jsonb, NOW()
-      WHERE EXISTS (SELECT 1 FROM platform_state WHERE id = 1 AND revision = \${nextRevision})
+      SELECT ${user.id}, ${user.name}, ${user.email}, ${user.phone},
+        ${user.accountType}, ${user.storeName || null}, ${user.storeCategory || null},
+        ${user.passwordHash}, ${user.status}, ${user.createdAt}::date,
+        ${JSON.stringify(user.workspace)}::jsonb, NOW()
+      WHERE EXISTS (SELECT 1 FROM platform_state WHERE id = 1 AND revision = ${nextRevision})
       ON CONFLICT (id) DO UPDATE SET
         name = EXCLUDED.name, email = EXCLUDED.email, phone = EXCLUDED.phone,
         account_type = EXCLUDED.account_type, store_name = EXCLUDED.store_name,
@@ -213,19 +213,19 @@ async function persistSnapshot(context: DatabaseRequestContext): Promise<void> {
   }
 
   queries.push(sql`DELETE FROM intermediary_relations
-    WHERE NOT (id = ANY(\${relationIds}::text[]))
-      AND EXISTS (SELECT 1 FROM platform_state WHERE id = 1 AND revision = \${nextRevision})`);
+    WHERE NOT (id = ANY(${relationIds}::text[]))
+      AND EXISTS (SELECT 1 FROM platform_state WHERE id = 1 AND revision = ${nextRevision})`);
 
   for (const relation of db.intermediaries) {
     queries.push(sql`INSERT INTO intermediary_relations
       (id, host_vendor_id, host_store_name, intermediary_user_id, intermediary_name,
        intermediary_email, commission_percent, status, role_type, notes, created_at)
-      SELECT \${relation.id}, \${relation.hostVendorId}, \${relation.hostStoreName},
-        \${relation.intermediaryUserId}, \${relation.intermediaryName},
-        \${relation.intermediaryEmail}, \${relation.commissionPercent},
-        \${relation.status}, \${relation.roleType}, \${relation.notes || null},
-        \${relation.createdAt}::date
-      WHERE EXISTS (SELECT 1 FROM platform_state WHERE id = 1 AND revision = \${nextRevision})
+      SELECT ${relation.id}, ${relation.hostVendorId}, ${relation.hostStoreName},
+        ${relation.intermediaryUserId}, ${relation.intermediaryName},
+        ${relation.intermediaryEmail}, ${relation.commissionPercent},
+        ${relation.status}, ${relation.roleType}, ${relation.notes || null},
+        ${relation.createdAt}::date
+      WHERE EXISTS (SELECT 1 FROM platform_state WHERE id = 1 AND revision = ${nextRevision})
       ON CONFLICT (id) DO UPDATE SET
         host_vendor_id = EXCLUDED.host_vendor_id,
         host_store_name = EXCLUDED.host_store_name,
@@ -238,8 +238,8 @@ async function persistSnapshot(context: DatabaseRequestContext): Promise<void> {
   }
 
   queries.push(sql`DELETE FROM user_accounts
-    WHERE NOT (id = ANY(\${userIds}::text[]))
-      AND EXISTS (SELECT 1 FROM platform_state WHERE id = 1 AND revision = \${nextRevision})`);
+    WHERE NOT (id = ANY(${userIds}::text[]))
+      AND EXISTS (SELECT 1 FROM platform_state WHERE id = 1 AND revision = ${nextRevision})`);
 
   const results = await sql.transaction(queries, { isolationLevel: 'Serializable' });
   const updatedState = results[0] as Array<{ revision: number | string }>;
