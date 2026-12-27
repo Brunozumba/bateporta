@@ -29,7 +29,7 @@ export default defineConfig(() => {
       },
     ],
     build: { outDir: 'public', emptyOutDir: true },
-    publicDir: false,
+    publicDir: false as const,
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
