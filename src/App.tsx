@@ -52,7 +52,7 @@ import { AuthModal } from './components/AuthModal';
 import { AdminLoginModal } from './components/AdminLoginModal';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { LandingView } from './components/LandingView';
-import { BatePortaLogo } from './components/BatePortaLogo';
+import { BatePortaLogo } from './components/PatePortasLogo';
 import {
   DocumentacaoIntroView,
   GestaoIntroView,
