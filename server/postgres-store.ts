@@ -95,7 +95,7 @@ function asJson<T>(value: unknown, fallback: T): T {
 
 async function loadSnapshot(): Promise<DatabaseRequestContext> {
   const sql = getSql();
-  const [stateRows, userRows, relationRows] = await sql.transaction([
+  const transactionResults = await sql.transaction([
     sql`SELECT admin_password_hash, catalog, packages, promotions, revision
         FROM platform_state WHERE id = 1`,
     sql`SELECT id, name, email, phone, account_type, store_name, store_category,
@@ -103,7 +103,8 @@ async function loadSnapshot(): Promise<DatabaseRequestContext> {
     sql`SELECT id, host_vendor_id, host_store_name, intermediary_user_id,
         intermediary_name, intermediary_email, commission_percent, status,
         role_type, notes, created_at FROM intermediary_relations ORDER BY created_at ASC`
-  ], { isolationLevel: 'RepeatableRead', readOnly: true });
+  ], { isolationLevel: 'RepeatableRead', readOnly: true }) as unknown as [any[], any[], any[]];
+  const [stateRows, userRows, relationRows] = transactionResults;
 
   const state = stateRows[0];
   if (!state) throw new Error('A linha principal de platform_state não foi inicializada.');
@@ -257,7 +258,7 @@ async function persistSnapshot(context: DatabaseRequestContext): Promise<void> {
     WHERE created_at < NOW() - INTERVAL '365 days'
       AND EXISTS (SELECT 1 FROM platform_state WHERE id = 1 AND revision = ${nextRevision})`);
 
-  const results = await sql.transaction(queries, { isolationLevel: 'Serializable' });
+  const results = await sql.transaction(queries, { isolationLevel: 'Serializable' }) as unknown as any[];
   const updatedState = results[0] as Array<{ revision: number | string }>;
   if (!updatedState?.length) {
     context.flushed = false;
