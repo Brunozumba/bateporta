@@ -184,7 +184,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     orderId: string,
     paymentStatus: PaymentStatus
   ) => {
-    const reference = paymentReferenceDrafts[orderId]?.trim() || '';
+    const reference =
+      paymentReferenceDrafts[orderId]?.trim() ||
+      data?.orders.find((order) => order.id === orderId)?.paymentReference ||
+      '';
     if (paymentStatus === 'pago' && !reference) {
       onNotify('Indique a referência ou comprovativo antes de confirmar o pagamento.');
       return;
