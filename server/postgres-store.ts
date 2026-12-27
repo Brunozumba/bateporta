@@ -9,6 +9,9 @@ interface DatabaseRequestContext {
   revision: number;
   dirty: boolean;
   flushed: boolean;
+  requestPath: string;
+  requestMethod: string;
+  actorRole: 'user' | 'admin' | 'system';
 }
 
 const requestContext = new AsyncLocalStorage<DatabaseRequestContext>();
@@ -146,7 +149,10 @@ async function loadSnapshot(): Promise<DatabaseRequestContext> {
     },
     revision: Number(state.revision),
     dirty: false,
-    flushed: false
+    flushed: false,
+    requestPath: '/api',
+    requestMethod: 'GET',
+    actorRole: 'system'
   };
 }
 
@@ -241,6 +247,16 @@ async function persistSnapshot(context: DatabaseRequestContext): Promise<void> {
     WHERE NOT (id = ANY(${userIds}::text[]))
       AND EXISTS (SELECT 1 FROM platform_state WHERE id = 1 AND revision = ${nextRevision})`);
 
+  const orderCount = db.users.reduce((total, user) => total + user.workspace.orders.length, 0);
+  queries.push(sql`INSERT INTO audit_events
+    (actor_role, action, entity_type, entity_id, metadata)
+    SELECT ${context.actorRole}, ${context.requestMethod}, 'application_state', '1',
+      ${JSON.stringify({ path: context.requestPath, revision: nextRevision, userCount: db.users.length, orderCount })}::jsonb
+    WHERE EXISTS (SELECT 1 FROM platform_state WHERE id = 1 AND revision = ${nextRevision})`);
+  queries.push(sql`DELETE FROM audit_events
+    WHERE created_at < NOW() - INTERVAL '365 days'
+      AND EXISTS (SELECT 1 FROM platform_state WHERE id = 1 AND revision = ${nextRevision})`);
+
   const results = await sql.transaction(queries, { isolationLevel: 'Serializable' });
   const updatedState = results[0] as Array<{ revision: number | string }>;
   if (!updatedState?.length) {
@@ -283,6 +299,13 @@ export function withDatabaseRequest(req: Request, res: Response, next: NextFunct
   }
 
   loadSnapshot().then((context) => {
+    context.requestPath = req.path;
+    context.requestMethod = req.method;
+    context.actorRole = req.path.startsWith('/api/admin/')
+      ? 'admin'
+      : req.path.startsWith('/api/user/') || req.path.startsWith('/api/vendor/')
+        ? 'user'
+        : 'system';
     requestContext.run(context, () => {
       const sendJson = res.json.bind(res);
       res.json = ((body: unknown) => {
