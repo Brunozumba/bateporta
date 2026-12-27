@@ -1,6 +1,6 @@
 import { ServicePackage } from '../types';
 
-export const PATEPORTAS_PACKAGES: ServicePackage[] = [
+export const BATEPORTA_PACKAGES: ServicePackage[] = [
   {
     id: 'pkg-apresentacao',
     name: 'Pacote Apresentação Familiar',
