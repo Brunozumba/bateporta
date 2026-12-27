@@ -393,6 +393,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <div>
                 <label className="block text-xs font-medium text-[#141413] mb-2">
                   Método de Pagamento
+                  <p className="mt-1 mb-3 text-xs leading-relaxed text-[#8A5A12]">
+                    O método escolhido será registado na encomenda. O pagamento só será considerado concluído depois da confirmação pela equipa BatePorta; não é gerada uma referência automática.
+                  </p>
                 </label>
                 <div className="space-y-2">
                   {(Object.keys(PAYMENT_METHOD_LABEL) as PaymentMethod[]).map((method) => (
@@ -534,7 +537,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 onClick={() => setStep('checkout')}
                 className="w-full py-2.5 px-4 text-sm font-medium text-white bg-[#7C1D2E] hover:bg-[#5F1422] rounded-lg transition-colors cursor-pointer"
               >
-                Avançar para Pagamento
+                Avançar para dados de pagamento
               </button>
             ) : (
               <div className="flex items-center gap-3">
@@ -550,7 +553,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   form="checkout-form"
                   className="flex-1 py-2.5 px-4 text-sm font-medium text-white bg-[#7C1D2E] hover:bg-[#5F1422] rounded-lg transition-colors cursor-pointer"
                 >
-                  Confirmar Encomenda · {formatKz(totalKz)}
+                  Registar encomenda · {formatKz(totalKz)}
                 </button>
               </div>
             )}
