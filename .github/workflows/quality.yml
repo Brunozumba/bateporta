@@ -25,3 +25,5 @@ jobs:
         run: npm run lint
       - name: Build
         run: npm run build
+      - name: Security tests
+        run: npm test
