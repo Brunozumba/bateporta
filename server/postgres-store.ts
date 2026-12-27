@@ -2,7 +2,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import type { NextFunction, Request, Response } from 'express';
-import type { ServerDatabase } from './store';
+import type { ServerDatabase } from './store.js';
 
 interface DatabaseRequestContext {
   db: ServerDatabase;
