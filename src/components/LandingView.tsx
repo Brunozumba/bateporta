@@ -10,7 +10,7 @@ import {
 import { HERO_IMAGE_PATH } from '../data/catalog';
 import { formatKz, PHASE_META } from '../utils/format';
 import { SafeImage } from './SafeImage';
-import { BatePortaLogo } from './BatePortaLogo';
+import { BatePortaLogo } from './PatePortasLogo';
 import {
   AfricanMotifDivider,
   ImbondeiroIcon,
