@@ -1130,6 +1130,63 @@ async function startServer() {
     res.json({ order: updated });
   });
 
+  app.patch('/api/admin/orders/:orderId/payment', requireAdmin, (req, res) => {
+    const db = getDb();
+    const paymentStatus = req.body?.paymentStatus;
+    const validStatuses = ['pendente', 'em_processamento', 'pago', 'falhado'];
+    if (!validStatuses.includes(paymentStatus)) {
+      res.status(400).json({ error: 'Estado de pagamento inválido.' });
+      return;
+    }
+
+    let owner = null as (typeof db.users)[number] | null;
+    let updated: Order | null = null;
+    for (const user of db.users) {
+      const order = user.workspace.orders.find((item) => item.id === req.params.orderId);
+      if (order) {
+        owner = user;
+        updated = order;
+        break;
+      }
+    }
+
+    if (!owner || !updated) {
+      res.status(404).json({ error: 'Encomenda não encontrada.' });
+      return;
+    }
+    if (updated.paymentStatus === 'pago' && paymentStatus !== 'pago') {
+      res.status(409).json({ error: 'Um pagamento confirmado não pode ser revertido por este formulário.' });
+      return;
+    }
+
+    updated.paymentStatus = paymentStatus;
+    const reference = sanitizeStr(req.body?.paymentReference, 120);
+    if (reference) updated.paymentReference = reference;
+
+    const budgetItem = owner.workspace.budgetItems.find((item) => item.sourceOrderId === updated?.id);
+    if (budgetItem) {
+      budgetItem.paidKz = paymentStatus === 'pago' ? updated.totalKz : 0;
+      budgetItem.status = paymentStatus === 'pago' ? 'pago' : 'pendente';
+    }
+
+    if (paymentStatus === 'pago') {
+      const linkedItems = new Map<string, number>();
+      updated.items.forEach((item) => {
+        if (item.linkedAlambamentoItemId) {
+          linkedItems.set(item.linkedAlambamentoItemId, item.unitPriceKz * item.quantity);
+        }
+      });
+      owner.workspace.alambamentoItems = owner.workspace.alambamentoItems.map((item) =>
+        linkedItems.has(item.id)
+          ? { ...item, status: 'comprado', actualPriceKz: linkedItems.get(item.id) || item.estimatedPriceKz }
+          : item
+      );
+    }
+
+    persistDb();
+    res.json({ order: updated });
+  });
+
   app.patch('/api/admin/requests/:requestId', requireAdmin, (req, res) => {
     const db = getDb();
     const status = req.body?.status as PackageRequestStatus | undefined;
