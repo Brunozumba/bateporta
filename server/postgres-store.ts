@@ -288,7 +288,7 @@ export async function consumeAuthAttempt(ipAddress: string): Promise<{ allowed: 
         ELSE auth_rate_limits.reset_at
       END,
       updated_at = NOW()
-    RETURNING attempts`;
+    RETURNING attempts` as unknown as Array<{ attempts: number | string }>;
   const attempts = Number(rows[0]?.attempts || 1);
   return { allowed: attempts <= 40, attempts };
 }
