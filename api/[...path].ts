@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
-// Explicit .ts extension avoids Node ESM resolving the sibling ./server/ directory.
-import { createApp } from '../server.js';
+// Import the provider-neutral API app directly; do not load the local Vite/Node bootstrap in serverless functions.
+import { createApp } from '../server/app.js';
 
 let appPromise: ReturnType<typeof createApp> | undefined;
 
