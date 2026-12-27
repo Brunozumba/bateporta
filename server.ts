@@ -647,13 +647,6 @@ async function startServer() {
       sourceOrderId: orderId,
     };
 
-    const linkedMap = new Map<string, number>();
-    snapshots.forEach((snap) => {
-      if (snap.linkedAlambamentoItemId) {
-        linkedMap.set(snap.linkedAlambamentoItemId, snap.unitPriceKz * snap.quantity);
-      }
-    });
-
     user.workspace.cart = [];
     user.workspace.orders = [newOrder, ...user.workspace.orders];
     user.workspace.budgetItems = [budgetEntry, ...user.workspace.budgetItems];
@@ -1022,7 +1015,10 @@ async function startServer() {
     const db = getDb();
     const allOrders = getAllOrdersWithOwner(db);
     const allRequests = getAllRequestsWithOwner(db);
-    const totalRevenueKz = allOrders.reduce((sum, o) => sum + (o.totalKz || 0), 0);
+    const totalRevenueKz = allOrders.reduce(
+      (sum, order) => sum + (order.paymentStatus === 'pago' ? order.totalKz || 0 : 0),
+      0
+    );
     const pendingRequests = allRequests.filter(
       (r) => r.status === 'recebida' || r.status === 'em_analise'
     ).length;
