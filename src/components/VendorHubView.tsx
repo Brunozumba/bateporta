@@ -720,6 +720,15 @@ export const VendorHubView: React.FC<VendorHubViewProps> = ({
                         <p className="text-xs text-[#66555A]">
                           {ord.items.map((i) => `${i.quantity}x ${i.name}`).join(' · ')}
                         </p>
+                        <p className="mt-1 text-[11px] text-[#66555A]">
+                          Pagamento: {ord.paymentStatus === 'pago'
+                            ? 'Confirmado'
+                            : ord.paymentStatus === 'falhado'
+                              ? 'Falhado'
+                              : ord.paymentStatus === 'em_processamento'
+                                ? 'Em validação'
+                                : 'Pendente'}
+                        </p>
                       </div>
                       <span className="font-mono text-sm font-semibold text-[#166534] tabular-nums">
                         {formatKz(ord.totalKz)}
