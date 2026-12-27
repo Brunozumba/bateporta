@@ -47,9 +47,18 @@ export interface AuthTokenPayload {
   exp: number;
 }
 
+const configuredSessionSecret = process.env.SESSION_SECRET?.trim() || '';
+
+if (process.env.NODE_ENV === 'production' && configuredSessionSecret.length < 32) {
+  throw new Error(
+    'SESSION_SECRET tem de estar configurado em produção com pelo menos 32 caracteres. ' +
+      'A aplicação não pode gerar um segredo aleatório em cada arranque.'
+  );
+}
+
 const SESSION_SECRET =
-  process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim().length >= 16
-    ? process.env.SESSION_SECRET.trim()
+  configuredSessionSecret.length >= 16
+    ? configuredSessionSecret
     : crypto.randomBytes(32).toString('hex');
 
 const DATA_DIR = path.resolve(process.cwd(), '.data');
