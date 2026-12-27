@@ -22,7 +22,7 @@ A existência de componentes e rotas não substitui testes funcionais de ponta a
 - Neon: projecto `bateporta`, PostgreSQL 18, região `aws-eu-central-1`.
 - Base de dados: `bateporta`, branch principal `main`.
 - Tabelas criadas: `platform_state`, `user_accounts`, `intermediary_relations`, `audit_events` e `auth_rate_limits`.
-- Vercel: projecto `bateporta` ligado ao repositório GitHub `Brunozumba/bateporta`; ligação criada sem deployment.
+- Vercel: projecto `bateporta` ligado ao repositório GitHub `Brunozumba/bateporta`; existe deployment Preview READY para um commit anterior, ainda sem validação funcional.
 - Vercel Environment Variables: `DATABASE_URL` e `SESSION_SECRET` configuradas como valores encriptados para Production, Preview e Development.
 
 ## Alterações nesta branch
@@ -42,11 +42,11 @@ A existência de componentes e rotas não substitui testes funcionais de ponta a
 
 ## Bloqueios ainda por resolver antes de fechar esta fase
 
-1. Executar o workflow GitHub Actions e corrigir todos os erros de TypeScript/build.
+1. Confirmar o novo workflow GitHub Actions no commit mais recente e corrigir todos os erros de TypeScript/build.
 2. Testar autenticação, recuperação de palavra-passe, concorrência, encomendas, permissões e CRUD administrativo contra Neon.
 3. Verificar que os registos JSON locais antigos, se existirem fora do Git, são importados antes de desligar o armazenamento antigo.
 4. Configurar `RESEND_API_KEY` e `RESEND_FROM_EMAIL` com um remetente verificado; definir `ADMIN_PASSCODE` (mínimo 16 caracteres) pelo proprietário.
-5. Criar o preview Vercel. A API de deployments devolveu HTTP 402 por exceder o limite diário de 100 deployments; é necessário aguardar a reposição do limite ou resolver a restrição de billing. Depois, confirmar rotas SPA, imagens, assets, saúde da API e comportamento de erros.
+5. Criar um Preview para o commit actualizado. Já existe um Preview READY para um commit anterior, mas o seu build registou apenas `vite build`; validar que a função `api/[...path].ts` é efectivamente publicada e que `/api/health` responde com a base de dados ligada. Não criar deployments repetidamente nem contornar quotas.
 6. Rever a granularidade da auditoria e a retenção operacional; o registo actual identifica rota, método, papel e contagens, mas ainda não guarda o actor ID nem diferenças campo-a-campo.
 7. Fazer uma revisão de segurança final, incluindo protecção contra CSRF/XSS, validação de payloads e limites de tamanho.
 
