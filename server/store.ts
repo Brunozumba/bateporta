@@ -25,6 +25,7 @@ export interface StoredUserRecord {
   storeName?: string;
   storeCategory?: string;
   passwordHash: string;
+  tokenVersion?: number;
   status: 'ativo' | 'suspenso';
   createdAt: string;
   workspace: AppState;
@@ -45,6 +46,7 @@ export interface AuthTokenPayload {
   accountType?: UserAccountType;
   email?: string;
   name?: string;
+  tokenVersion?: number;
   exp: number;
 }
 
