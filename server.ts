@@ -612,15 +612,6 @@ async function startServer() {
     const orderId = `PP-2026-${Math.floor(1020 + Math.random() * 8900)}`;
     const todayIso = new Date().toISOString().slice(0, 10);
 
-    const refPrefix =
-      paymentMethod === 'multicaixa_express'
-        ? 'MCX'
-        : paymentMethod === 'referencia_bancaria'
-        ? 'REF-AO'
-        : paymentMethod === 'transferencia_iban'
-        ? 'IBAN-AO06'
-        : undefined;
-
     const newOrder: Order = {
       id: orderId,
       createdAt: todayIso,
@@ -635,14 +626,14 @@ async function startServer() {
       customerName,
       customerPhone,
       paymentMethod,
-      paymentReference: refPrefix
-        ? `${refPrefix}-${Math.floor(1000000 + Math.random() * 8999999)}`
-        : undefined,
+      paymentStatus: 'pendente',
+      paymentReference: undefined,
       status: 'confirmado',
       notes: notes || undefined,
     };
 
-    const paidImmediately = paymentMethod !== 'pagamento_entrega';
+    // No payment provider is connected yet: never mark an order as paid without confirmation.
+    const paidImmediately = false;
     const budgetEntry: BudgetItem = {
       id: `bud-${Date.now().toString(36)}`,
       phase: primaryPhase,
@@ -666,16 +657,7 @@ async function startServer() {
     user.workspace.cart = [];
     user.workspace.orders = [newOrder, ...user.workspace.orders];
     user.workspace.budgetItems = [budgetEntry, ...user.workspace.budgetItems];
-    user.workspace.alambamentoItems = user.workspace.alambamentoItems.map((item) => {
-      if (linkedMap.has(item.id)) {
-        return {
-          ...item,
-          status: 'comprado',
-          actualPriceKz: linkedMap.get(item.id) || item.estimatedPriceKz,
-        };
-      }
-      return item;
-    });
+    // Linked ceremony-list items remain pending until an administrator verifies payment.
 
     persistDb();
     res.status(201).json({ order: newOrder, workspace: user.workspace });
