@@ -285,7 +285,7 @@ async function persistSnapshot(context: DatabaseRequestContext): Promise<void> {
 export async function createPasswordResetToken(email: string): Promise<{ token: string; email: string; name: string } | null> {
   const sql = getSql();
   const users = await sql`SELECT id, email, name FROM user_accounts
-    WHERE email_normalized = LOWER(BTRIM(${email})) LIMIT 1`;
+    WHERE email_normalized = LOWER(BTRIM(${email})) LIMIT 1` as unknown as Array<{ id: string; email: string; name: string }>;
   const user = users[0];
   if (!user) return null;
 
@@ -322,7 +322,7 @@ export async function consumePasswordResetToken(token: string, passwordHash: str
         token_version = token_version + 1,
         updated_at = NOW()
     WHERE id = (SELECT user_id FROM used LIMIT 1)
-    RETURNING id`;
+    RETURNING id` as unknown as Array<{ id: string }>;
   return rows.length > 0;
 }
 
