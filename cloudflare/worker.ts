@@ -1,6 +1,5 @@
 import { httpServerHandler } from 'cloudflare:node';
 import { createServer } from 'node:http';
-import { env } from 'cloudflare:workers';
 
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -13,8 +12,13 @@ interface Env {
   GEMINI_API_KEY?: string;
 }
 
+interface WorkerExecutionContext {
+  waitUntil(promise: Promise<unknown>): void;
+  passThroughOnException(): void;
+}
+
 interface NodeHttpWorkerHandler {
-  fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response>;
+  fetch(request: Request, env: Env, ctx: WorkerExecutionContext): Promise<Response>;
 }
 
 let apiHandlerPromise: Promise<NodeHttpWorkerHandler> | undefined;
