@@ -426,6 +426,16 @@ export const StoreView: React.FC<StoreViewProps> = ({
                         <span>{formatDatePt(order.createdAt)}</span>
                         <span aria-hidden="true">·</span>
                         <span>{PAYMENT_METHOD_LABEL[order.paymentMethod]}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          Pagamento: {order.paymentStatus === 'pago'
+                            ? 'Confirmado'
+                            : order.paymentStatus === 'falhado'
+                              ? 'Falhado'
+                              : order.paymentStatus === 'em_processamento'
+                                ? 'Em validação'
+                                : 'Pendente'}
+                        </span>
                       </div>
                       <p className="mt-1 text-sm text-[#5C5B57]">
                         Entrega em {order.deliveryAddress}, {order.deliveryProvince} — {order.customerName} ({order.customerPhone})
