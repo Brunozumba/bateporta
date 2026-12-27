@@ -1262,8 +1262,13 @@ async function startServer() {
       return;
     }
 
-    updated.paymentStatus = paymentStatus;
     const reference = sanitizeStr(req.body?.paymentReference, 120);
+    if (paymentStatus === 'pago' && !reference && !updated.paymentReference) {
+      res.status(400).json({ error: 'Registe a referência ou comprovativo antes de confirmar o pagamento.' });
+      return;
+    }
+
+    updated.paymentStatus = paymentStatus;
     if (reference) updated.paymentReference = reference;
 
     const budgetItem = owner.workspace.budgetItems.find((item) => item.sourceOrderId === updated?.id);
