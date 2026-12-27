@@ -2,7 +2,7 @@
 
 ## Estado observado
 
-A aplicação é uma SPA React 19/Vite servida por um backend Express em `server.ts`.
+A aplicação é uma SPA React 19/Vite servida por um backend Express em `server.ts`. O fluxo de pagamento ainda não está ligado a um gateway: os pagamentos ficam pendentes até validação administrativa.
 
 ### Funcionalidades já implementadas no código
 
@@ -35,16 +35,19 @@ A existência de componentes e rotas não substitui testes funcionais de ponta a
 - Criado adaptador PostgreSQL com carregamento por pedido, persistência transaccional e controlo optimista de revisão. Em caso de escrita concorrente, a operação falha com HTTP 409 em vez de sobrescrever silenciosamente alterações mais recentes.
 - Dados de contas e espaços de trabalho são guardados por utilizador em PostgreSQL; catálogo, pacotes, promoções e hash de administrador ficam em `platform_state`.
 - Limitação de tentativas de autenticação passa a ser partilhada entre instâncias e guarda apenas um HMAC do endereço de origem.
+- Recuperação de palavra-passe implementada com código aleatório de utilização única, validade de 15 minutos, hash guardado na base de dados e invalidação das sessões anteriores. Depende de `RESEND_API_KEY` e `RESEND_FROM_EMAIL` para envio efectivo.
+- Encomendas deixam de receber referências de pagamento fictícias nem ser marcadas automaticamente como pagas. O pagamento começa pendente e o administrador pode confirmar manualmente; o painel só soma receita efectivamente verificada.
+- Registo de mutações em `audit_events` com metadados técnicos e retenção de 365 dias.
 - Configuração pública inicial de administrador bloqueada em produção; é necessário definir `ADMIN_PASSCODE`.
 
 ## Bloqueios ainda por resolver antes de fechar esta fase
 
 1. Executar o workflow GitHub Actions e corrigir todos os erros de TypeScript/build.
-2. Testar autenticação, concorrência, encomendas, permissões e CRUD administrativo contra Neon.
+2. Testar autenticação, recuperação de palavra-passe, concorrência, encomendas, permissões e CRUD administrativo contra Neon.
 3. Verificar que os registos JSON locais antigos, se existirem fora do Git, são importados antes de desligar o armazenamento antigo.
-4. Rever o fluxo de configuração e recuperação da conta de administrador; `ADMIN_PASSCODE` ainda tem de ser definido pelo proprietário.
+4. Configurar `RESEND_API_KEY` e `RESEND_FROM_EMAIL` com um remetente verificado; definir `ADMIN_PASSCODE` pelo proprietário.
 5. Confirmar rotas SPA, imagens, assets, saúde da API e comportamento de erros no preview Vercel.
-6. Rever as políticas de retenção e a utilização efectiva de `audit_events`; a tabela está criada, mas a auditoria detalhada ainda não está ligada a todas as operações.
+6. Rever a granularidade da auditoria e a retenção operacional; o registo actual identifica rota, método, papel e contagens, mas ainda não guarda o actor ID nem diferenças campo-a-campo.
 7. Fazer uma revisão de segurança final, incluindo protecção contra CSRF/XSS, validação de payloads e limites de tamanho.
 
 ## Variáveis de ambiente
@@ -53,6 +56,7 @@ A existência de componentes e rotas não substitui testes funcionais de ponta a
 - `SESSION_SECRET`: segredo aleatório estável com pelo menos 32 caracteres.
 - `ADMIN_PASSCODE`: palavra-passe administrativa definida pelo proprietário.
 - `APP_URL`: URL pública depois de ser atribuída.
+- `RESEND_API_KEY` e `RESEND_FROM_EMAIL`: necessários para envio dos códigos de recuperação.
 - `GEMINI_API_KEY`: opcional; só necessária se as funcionalidades Gemini forem activadas.
 
 Não colocar valores reais destas variáveis no GitHub.
