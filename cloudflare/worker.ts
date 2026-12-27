@@ -40,6 +40,8 @@ export default {
 
       const headers = new Headers(request.headers);
       headers.delete("host");
+      headers.set("x-forwarded-host", incoming.host);
+      headers.set("x-forwarded-proto", incoming.protocol.slice(0, -1));
       if (env.VERCEL_AUTOMATION_BYPASS_SECRET) {
         headers.set("x-vercel-protection-bypass", env.VERCEL_AUTOMATION_BYPASS_SECRET);
       }
@@ -53,7 +55,12 @@ export default {
         init.body = request.body;
       }
 
-      return fetch(new Request(upstream.toString(), init));
+      try {
+        return await fetch(new Request(upstream.toString(), init));
+      } catch (error) {
+        console.error("BatePorta API upstream request failed:", error);
+        return jsonError("API upstream is temporarily unavailable.", 502);
+      }
     }
 
     return env.ASSETS.fetch(request);
