@@ -303,10 +303,16 @@ export async function createPasswordResetToken(email: string): Promise<{ token: 
 export async function consumePasswordResetToken(token: string, passwordHash: string): Promise<boolean> {
   const tokenHash = createHash('sha256').update(token).digest('hex');
   const sql = getSql();
-  const rows = await sql`WITH used AS (
+  const rows = await sql`WITH target AS (
+      SELECT user_id FROM password_reset_tokens
+      WHERE token_hash = ${tokenHash}
+        AND consumed_at IS NULL
+        AND expires_at > NOW()
+      LIMIT 1
+    ), used AS (
       UPDATE password_reset_tokens
       SET consumed_at = NOW()
-      WHERE token_hash = ${tokenHash}
+      WHERE user_id = (SELECT user_id FROM target)
         AND consumed_at IS NULL
         AND expires_at > NOW()
       RETURNING user_id
@@ -315,7 +321,7 @@ export async function consumePasswordResetToken(token: string, passwordHash: str
     SET password_hash = ${passwordHash},
         token_version = token_version + 1,
         updated_at = NOW()
-    WHERE id = (SELECT user_id FROM used)
+    WHERE id = (SELECT user_id FROM used LIMIT 1)
     RETURNING id`;
   return rows.length > 0;
 }
