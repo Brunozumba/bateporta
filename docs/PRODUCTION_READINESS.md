@@ -1,42 +1,62 @@
-# Auditoria técnica — BatePorta
+# BatePorta — Auditoria e prontidão de produção
 
-## Estado observado no repositório
+## Estado observado
 
-A aplicação actual é uma SPA React 19 com Vite e um servidor Express em `server.ts`.
+A aplicação é uma SPA React 19/Vite servida por um backend Express em `server.ts`.
 
-### Funcionalidades já presentes no código
+### Funcionalidades já implementadas no código
 
 - Registo e autenticação de clientes e vendedores.
 - Perfis e espaço de trabalho por utilizador.
-- Catálogo, pacotes, promoções, campanhas, cupões e pop-ups.
+- Catálogo, pacotes, campanhas, cupões e pop-ups promocionais.
 - Carrinho, validação de cupões e criação de encomendas.
 - Pedidos de pacotes e acompanhamento administrativo.
 - Área de vendedor com produtos e relações de intermediação.
 - Área administrativa com gestão de utilizadores, encomendas, pedidos, catálogo, pacotes e promoções.
-- Planeamento de cerimónias, documentação, listas de apresentação/alambamento, orçamento e convidados.
+- Planeamento de cerimónias, documentação, listas, orçamento e convidados.
 
-A presença destas rotas e componentes confirma implementação no código, não valida ainda todos os fluxos em execução.
+A existência de componentes e rotas não substitui testes funcionais de ponta a ponta.
 
-## Bloqueios para produção
+## Infra-estrutura criada
 
-1. **Persistência:** `server/store.ts` guarda os dados em `.data/pateportas-db.json`. Este armazenamento local não é uma base de dados partilhada e não é adequado a execução serverless/instâncias efémeras. Utilizadores, encomendas e configurações podem perder-se ou divergir.
-2. **Neon:** não foi encontrado um projecto Neon com o nome BatePorta. Os projectos visíveis existentes são de outros sistemas; não foram reutilizados.
-3. **Vercel:** não foi encontrado projecto Vercel ligado ao repositório `Brunozumba/bateporta`, nem deployments com o nome BatePorta.
-4. **Servidor:** o servidor Express chama `app.listen`; é necessário adaptar a entrada HTTP para o modelo de Functions da Vercel ou escolher um alojamento persistente compatível.
-5. **Sessões:** em produção, `SESSION_SECRET` tem de ser estável entre arranques e instâncias.
-6. **Administração:** a configuração inicial por primeiro visitante não é segura em produção; a configuração tem de ser feita por segredo de ambiente ou por um fluxo de bootstrap protegido.
-7. **Testes:** ainda não existe suite automatizada de testes funcionais para autenticação, encomendas, permissões e operações administrativas.
+- Neon: projecto `bateporta`, PostgreSQL 18, região `aws-eu-central-1`.
+- Base de dados: `bateporta`, branch principal `main`.
+- Tabelas criadas: `platform_state`, `user_accounts`, `intermediary_relations`, `audit_events` e `auth_rate_limits`.
+- Vercel: projecto `bateporta` ligado ao repositório GitHub `Brunozumba/bateporta`; ligação criada sem deployment.
+- Vercel Environment Variables: `DATABASE_URL` e `SESSION_SECRET` configuradas como valores encriptados para Production, Preview e Development.
 
-## Hardening aplicado nesta branch
+## Alterações nesta branch
 
-- A aplicação deixa de gerar silenciosamente um `SESSION_SECRET` aleatório em produção: exige pelo menos 32 caracteres.
-- O endpoint público de configuração inicial do administrador fica bloqueado em produção; deve ser configurado `ADMIN_PASSCODE`.
-- Foi acrescentado um workflow GitHub Actions para executar verificação TypeScript e build em pushes/PRs.
+- Identidade visual e textos públicos normalizados para **BatePorta**.
+- Vite passa a produzir os ficheiros estáticos em `public/`, compatível com a distribuição de ficheiros estáticos da Vercel.
+- O servidor Express serve o directório `public/` em produção.
+- Node.js 22+ declarado no projecto; tipos Node incluídos no TypeScript.
+- Em produção, `DATABASE_URL` e `SESSION_SECRET` são obrigatórios.
+- Criado adaptador PostgreSQL com carregamento por pedido, persistência transaccional e controlo optimista de revisão. Em caso de escrita concorrente, a operação falha com HTTP 409 em vez de sobrescrever silenciosamente alterações mais recentes.
+- Dados de contas e espaços de trabalho são guardados por utilizador em PostgreSQL; catálogo, pacotes, promoções e hash de administrador ficam em `platform_state`.
+- Limitação de tentativas de autenticação passa a ser partilhada entre instâncias e guarda apenas um HMAC do endereço de origem.
+- Configuração pública inicial de administrador bloqueada em produção; é necessário definir `ADMIN_PASSCODE`.
 
-## Próxima etapa obrigatória
+## Bloqueios ainda por resolver antes de fechar esta fase
 
-Migrar o estado de `.data/pateportas-db.json` para PostgreSQL/Neon com migrações versionadas, operações atómicas e isolamento por utilizador; depois adaptar o servidor para execução HTTP compatível com Vercel. Só depois disso se deve ligar o projecto à Vercel e publicar.
+1. Executar o workflow GitHub Actions e corrigir todos os erros de TypeScript/build.
+2. Testar autenticação, concorrência, encomendas, permissões e CRUD administrativo contra Neon.
+3. Verificar que os registos JSON locais antigos, se existirem fora do Git, são importados antes de desligar o armazenamento antigo.
+4. Rever o fluxo de configuração e recuperação da conta de administrador; `ADMIN_PASSCODE` ainda tem de ser definido pelo proprietário.
+5. Confirmar rotas SPA, imagens, assets, saúde da API e comportamento de erros no preview Vercel.
+6. Rever as políticas de retenção e a utilização efectiva de `audit_events`; a tabela está criada, mas a auditoria detalhada ainda não está ligada a todas as operações.
+7. Fazer uma revisão de segurança final, incluindo protecção contra CSRF/XSS, validação de payloads e limites de tamanho.
 
-## Variáveis sensíveis
+## Variáveis de ambiente
 
-Nunca colocar valores reais de `SESSION_SECRET`, `ADMIN_PASSCODE` ou credenciais da base de dados no repositório. Devem ser configurados como variáveis secretas no ambiente de alojamento.
+- `DATABASE_URL`: ligação Neon com role de aplicação.
+- `SESSION_SECRET`: segredo aleatório estável com pelo menos 32 caracteres.
+- `ADMIN_PASSCODE`: palavra-passe administrativa definida pelo proprietário.
+- `APP_URL`: URL pública depois de ser atribuída.
+- `GEMINI_API_KEY`: opcional; só necessária se as funcionalidades Gemini forem activadas.
+
+Não colocar valores reais destas variáveis no GitHub.
+
+## Regra de conclusão
+
+Esta fase só fica concluída quando o workflow passa, os fluxos críticos forem testados com resultados registados, a aplicação funcionar num preview Vercel e os bloqueios acima forem resolvidos. Não promover para produção nem avançar para outra fase antes disso.
