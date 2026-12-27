@@ -512,6 +512,13 @@ async function startServer() {
       return;
     }
 
+    if (!process.env.RESEND_API_KEY?.trim() || !process.env.RESEND_FROM_EMAIL?.trim()) {
+      res.status(503).json({
+        error: 'A recuperação por e-mail ainda não está configurada. Contacte o suporte BatePorta.',
+      });
+      return;
+    }
+
     try {
       const reset = await createPasswordResetToken(email);
       if (reset) await sendPasswordResetEmail(reset.email, reset.token);
