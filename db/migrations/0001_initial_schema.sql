@@ -31,7 +31,7 @@ CREATE INDEX IF NOT EXISTS user_accounts_created_at_idx ON user_accounts(created
 
 CREATE TABLE IF NOT EXISTS intermediary_relations (
   id TEXT PRIMARY KEY,
-  host_vendor_id TEXT NOT NULL REFERENCES user_accounts(id) ON DELETE CASCADE,
+  host_vendor_id TEXT NOT NULL,
   host_store_name TEXT NOT NULL,
   intermediary_user_id TEXT NOT NULL,
   intermediary_name TEXT NOT NULL,
