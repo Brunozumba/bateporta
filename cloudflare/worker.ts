@@ -68,7 +68,12 @@ export default {
     if (pathname === '/api' || pathname.startsWith('/api/')) {
       try {
         const handler = await getApiHandler(bindings);
-        return handler.fetch(request, bindings, ctx);
+        const incoming = new URL(request.url);
+        const headers = new Headers(request.headers);
+        headers.set('x-forwarded-host', incoming.host);
+        headers.set('x-forwarded-proto', incoming.protocol.slice(0, -1));
+        const forwardedRequest = new Request(request, { headers });
+        return handler.fetch(forwardedRequest, bindings, ctx);
       } catch (error) {
         console.error('BatePorta Cloudflare API initialization failed:', error);
         return new Response(JSON.stringify({
