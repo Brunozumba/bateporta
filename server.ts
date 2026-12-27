@@ -6,6 +6,8 @@ import { createServer as createViteServer } from 'vite';
 import {
   AuthTokenPayload,
   cloneInitialWorkspace,
+  createDefaultDb,
+  setCachedDb,
   getAllOrdersWithOwner,
   getAllRequestsWithOwner,
   getDb,
@@ -15,7 +17,7 @@ import {
   verifyPassword,
   verifyPlainSecretConstantTime,
   verifyToken,
-} from './server/store';
+} from './server/store.js';
 import type {
   AppState,
   BudgetItem,
@@ -36,8 +38,15 @@ import type {
   ServicePackage,
   UserAccountType,
   VendorStoreDirectoryItem,
-} from './src/types';
-import { getDeliveryFeeKz } from './src/utils/format';
+} from './src/types.js';
+import { getDeliveryFeeKz } from './src/utils/format.js';
+import {
+  consumeAuthAttempt,
+  consumePasswordResetToken,
+  createPasswordResetToken,
+  initializePostgresStore,
+  withDatabaseRequest,
+} from './server/postgres-store.js';
 
 interface AuthenticatedRequest extends Request {
   auth?: AuthTokenPayload;
@@ -68,8 +77,25 @@ const ALLOWED_LOCAL_IMAGES = new Set([
 // Lightweight in-memory rate limiter for auth endpoints
 const authAttempts = new Map<string, { count: number; resetAt: number }>();
 
-function rateLimitAuth(req: Request, res: Response, next: NextFunction): void {
+async function rateLimitAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
   const ip = req.ip || req.socket.remoteAddress || 'unknown';
+
+  if (process.env.DATABASE_URL) {
+    try {
+      const result = await consumeAuthAttempt(ip);
+      if (!result.allowed) {
+        res.status(429).json({
+          error: 'Demasiadas tentativas de autenticação. Aguarde alguns minutos.',
+        });
+        return;
+      }
+      next();
+    } catch (error) {
+      console.error('BatePorta authentication rate-limit error:', error);
+      res.status(503).json({ error: 'A autenticação está temporariamente indisponível.' });
+    }
+    return;
+  }
   const now = Date.now();
   const entry = authAttempts.get(ip);
   if (!entry || entry.resetAt < now) {
@@ -107,6 +133,10 @@ function requireUser(req: AuthenticatedRequest, res: Response, next: NextFunctio
     res.status(401).json({ error: 'Conta não encontrada.' });
     return;
   }
+  if ((payload.tokenVersion ?? 0) !== (user.tokenVersion || 0)) {
+    res.status(401).json({ error: 'A sessão foi invalidada. Entre novamente.' });
+    return;
+  }
   if (user.status === 'suspenso') {
     res.status(403).json({ error: 'Esta conta encontra-se suspensa pela administração.' });
     return;
@@ -133,11 +163,43 @@ function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFuncti
   const token = extractBearer(req);
   const payload = token ? verifyToken(token) : null;
   if (!payload || payload.role !== 'admin') {
-    res.status(403).json({ error: 'Acesso restrito ao administrador PatePortas.' });
+    res.status(403).json({ error: 'Acesso restrito ao administrador BatePorta.' });
     return;
   }
   req.auth = payload;
   next();
+}
+
+async function sendPasswordResetEmail(to: string, token: string): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.RESEND_FROM_EMAIL?.trim();
+  if (!apiKey || !from) {
+    throw new Error('PASSWORD_RESET_EMAIL_NOT_CONFIGURED');
+  }
+
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from,
+      to: [to],
+      subject: 'Código de recuperação da conta BatePorta',
+      html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#260A14">
+        <h2>Recuperação da conta BatePorta</h2>
+        <p>Use o código abaixo para definir uma nova palavra-passe:</p>
+        <p style="font-size:24px;font-weight:bold;letter-spacing:3px">${token}</p>
+        <p>O código expira em 15 minutos e só pode ser utilizado uma vez.</p>
+        <p>Se não pediu esta alteração, ignore esta mensagem.</p>
+      </div>`,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`PASSWORD_RESET_EMAIL_FAILED_${response.status}`);
+  }
 }
 
 function getEnvAdminPasscode(): string {
@@ -230,7 +292,7 @@ function buildPartnerStoresDirectory(): VendorStoreDirectoryItem[] {
         map.set(slug, {
           vendorId: slug,
           storeName: p.vendor,
-          ownerName: 'Parceiro Certificado PatePortas',
+          ownerName: 'Parceiro Certificado BatePorta',
           province: p.province,
           category: p.category,
           productsCount: 1,
@@ -242,10 +304,28 @@ function buildPartnerStoresDirectory(): VendorStoreDirectoryItem[] {
   return Array.from(map.values());
 }
 
-async function startServer() {
+export async function createApp() {
+  if (IS_PROD && !process.env.DATABASE_URL) {
+    throw new Error('DATABASE_URL é obrigatório em produção. O armazenamento local não é suportado.');
+  }
+
+  if (process.env.DATABASE_URL) {
+    const database = await initializePostgresStore(createDefaultDb());
+    setCachedDb(database);
+  }
+
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
+  app.use(withDatabaseRequest);
+
+  app.get('/api/health', (_req, res) => {
+    res.json({
+      status: 'ok',
+      database: process.env.DATABASE_URL ? 'connected' : 'local-development',
+      application: 'BatePorta',
+    });
+  });
 
   // =========================================================================
   // PUBLIC CATALOG, PACKAGES & DYNAMIC PROMOTIONS
@@ -348,6 +428,7 @@ async function startServer() {
       storeCategory,
       passwordHash: hashPassword(password),
       status: 'ativo' as const,
+      tokenVersion: 0,
       createdAt: new Date().toISOString().slice(0, 10),
       workspace,
     };
@@ -361,6 +442,7 @@ async function startServer() {
       accountType: record.accountType,
       email: record.email,
       name: record.name,
+      tokenVersion: record.tokenVersion || 0,
     });
     res.status(201).json({
       token,
@@ -395,7 +477,7 @@ async function startServer() {
     }
 
     if (user.status === 'suspenso') {
-      res.status(403).json({ error: 'A sua conta está suspensa. Contacte o suporte PatePortas.' });
+      res.status(403).json({ error: 'A sua conta está suspensa. Contacte o suporte BatePorta.' });
       return;
     }
 
@@ -405,6 +487,7 @@ async function startServer() {
       accountType: user.accountType,
       email: user.email,
       name: user.name,
+      tokenVersion: user.tokenVersion || 0,
     });
     res.json({
       token,
@@ -420,6 +503,60 @@ async function startServer() {
       },
       workspace: user.workspace,
     });
+  });
+
+  app.post('/api/auth/password-reset/request', rateLimitAuth, async (req, res) => {
+    const email = sanitizeStr(req.body?.email, 160).toLowerCase();
+    if (!isValidEmail(email)) {
+      res.status(400).json({ error: 'Indique um endereço de e-mail válido.' });
+      return;
+    }
+
+    if (!process.env.RESEND_API_KEY?.trim() || !process.env.RESEND_FROM_EMAIL?.trim()) {
+      res.status(503).json({
+        error: 'A recuperação por e-mail ainda não está configurada. Contacte o suporte BatePorta.',
+      });
+      return;
+    }
+
+    try {
+      const reset = await createPasswordResetToken(email);
+      if (reset) await sendPasswordResetEmail(reset.email, reset.token);
+      res.json({
+        message: 'Se existir uma conta com este e-mail, receberá um código de recuperação válido por 15 minutos.',
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      if (message === 'PASSWORD_RESET_EMAIL_NOT_CONFIGURED') {
+        res.status(503).json({
+          error: 'A recuperação por e-mail ainda não está configurada. Contacte o suporte BatePorta.',
+        });
+        return;
+      }
+      console.error('BatePorta password reset email error:', message);
+      res.status(503).json({ error: 'Não foi possível enviar o código. Tente novamente mais tarde.' });
+    }
+  });
+
+  app.post('/api/auth/password-reset/confirm', rateLimitAuth, async (req, res) => {
+    const token = sanitizeStr(req.body?.token, 128);
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (!token || password.length < 8 || password.length > 128) {
+      res.status(400).json({ error: 'Indique o código recebido e uma palavra-passe com 8 a 128 caracteres.' });
+      return;
+    }
+
+    try {
+      const changed = await consumePasswordResetToken(token, hashPassword(password));
+      if (!changed) {
+        res.status(400).json({ error: 'Código inválido, expirado ou já utilizado. Peça um novo código.' });
+        return;
+      }
+      res.json({ message: 'Palavra-passe alterada. Entre novamente com a nova palavra-passe.' });
+    } catch (error) {
+      console.error('BatePorta password reset confirmation error:', error);
+      res.status(503).json({ error: 'Não foi possível alterar a palavra-passe. Tente novamente.' });
+    }
   });
 
   app.get('/api/auth/me', requireUser, (req: AuthenticatedRequest, res) => {
@@ -582,15 +719,6 @@ async function startServer() {
     const orderId = `PP-2026-${Math.floor(1020 + Math.random() * 8900)}`;
     const todayIso = new Date().toISOString().slice(0, 10);
 
-    const refPrefix =
-      paymentMethod === 'multicaixa_express'
-        ? 'MCX'
-        : paymentMethod === 'referencia_bancaria'
-        ? 'REF-AO'
-        : paymentMethod === 'transferencia_iban'
-        ? 'IBAN-AO06'
-        : undefined;
-
     const newOrder: Order = {
       id: orderId,
       createdAt: todayIso,
@@ -605,20 +733,20 @@ async function startServer() {
       customerName,
       customerPhone,
       paymentMethod,
-      paymentReference: refPrefix
-        ? `${refPrefix}-${Math.floor(1000000 + Math.random() * 8999999)}`
-        : undefined,
+      paymentStatus: 'pendente',
+      paymentReference: undefined,
       status: 'confirmado',
       notes: notes || undefined,
     };
 
-    const paidImmediately = paymentMethod !== 'pagamento_entrega';
+    // No payment provider is connected yet: never mark an order as paid without confirmation.
+    const paidImmediately = false;
     const budgetEntry: BudgetItem = {
       id: `bud-${Date.now().toString(36)}`,
       phase: primaryPhase,
       category: 'Compras na Loja',
       title: `Encomenda #${orderId} (${snapshots.length} ${snapshots.length === 1 ? 'artigo' : 'artigos'})`,
-      vendor: 'Loja PatePortas',
+      vendor: 'Loja BatePorta',
       plannedKz: totalKz,
       paidKz: paidImmediately ? totalKz : 0,
       dueDate: todayIso,
@@ -626,26 +754,10 @@ async function startServer() {
       sourceOrderId: orderId,
     };
 
-    const linkedMap = new Map<string, number>();
-    snapshots.forEach((snap) => {
-      if (snap.linkedAlambamentoItemId) {
-        linkedMap.set(snap.linkedAlambamentoItemId, snap.unitPriceKz * snap.quantity);
-      }
-    });
-
     user.workspace.cart = [];
     user.workspace.orders = [newOrder, ...user.workspace.orders];
     user.workspace.budgetItems = [budgetEntry, ...user.workspace.budgetItems];
-    user.workspace.alambamentoItems = user.workspace.alambamentoItems.map((item) => {
-      if (linkedMap.has(item.id)) {
-        return {
-          ...item,
-          status: 'comprado',
-          actualPriceKz: linkedMap.get(item.id) || item.estimatedPriceKz,
-        };
-      }
-      return item;
-    });
+    // Linked ceremony-list items remain pending until an administrator verifies payment.
 
     persistDb();
     res.status(201).json({ order: newOrder, workspace: user.workspace });
@@ -670,7 +782,7 @@ async function startServer() {
       id: `PP-SOL-${Math.floor(2050 + Math.random() * 7900)}`,
       createdAt: new Date().toISOString().slice(0, 10),
       packageId: sanitizeStr(req.body?.packageId, 80) || 'custom',
-      packageName: sanitizeStr(req.body?.packageName, 160) || 'Plano Personalizado PatePortas',
+      packageName: sanitizeStr(req.body?.packageName, 160) || 'Plano Personalizado BatePorta',
       isCustomPlan: Boolean(req.body?.isCustomPlan),
       ceremonies:
         Array.isArray(req.body?.ceremonies) && req.body.ceremonies.length > 0
@@ -766,7 +878,7 @@ async function startServer() {
       unit: sanitizeStr(req.body?.unit, 60) || 'Unidade',
       description:
         sanitizeStr(req.body?.description, 600) ||
-        `Bem ou serviço comercializado por ${user.storeName || user.name} na Loja PatePortas.`,
+        `Bem ou serviço comercializado por ${user.storeName || user.name} na Loja BatePorta.`,
       image: sanitizeImagePath(req.body?.image),
       editorialTag: discountPercent > 0 ? `-${discountPercent}% Promo` : 'Vendedor Verificado',
       variants:
@@ -778,7 +890,7 @@ async function startServer() {
       highlights:
         Array.isArray(req.body?.highlights) && req.body.highlights.length > 0
           ? req.body.highlights.slice(0, 5).map((h: unknown) => sanitizeStr(h, 140)).filter(Boolean)
-          : [`Fornecedor: ${user.storeName || user.name}`, 'Venda certificada no PatePortas'],
+          : [`Fornecedor: ${user.storeName || user.name}`, 'Venda certificada no BatePorta'],
     };
 
     db.catalog.unshift(product);
@@ -930,10 +1042,20 @@ async function startServer() {
     res.json({
       configured: hasEnvPasscode || hasClaimedHash,
       usingEnvSecret: hasEnvPasscode,
+      setupDisabledInProduction: IS_PROD && !hasEnvPasscode && !hasClaimedHash,
     });
   });
 
   app.post('/api/admin/setup', rateLimitAuth, (req, res) => {
+    if (IS_PROD) {
+      res.status(503).json({
+        error:
+          'A configuração inicial do administrador está desactivada em produção. ' +
+          'Defina ADMIN_PASSCODE nas variáveis de ambiente antes de activar o acesso administrativo.',
+      });
+      return;
+    }
+
     const db = getDb();
     if (getEnvAdminPasscode().length > 0 || db.adminPasswordHash) {
       res.status(403).json({
@@ -953,10 +1075,10 @@ async function startServer() {
     db.adminPasswordHash = hashPassword(password);
     persistDb();
 
-    const token = signToken({ sub: 'admin', role: 'admin', name: 'Administrador PatePortas' }, 12);
+    const token = signToken({ sub: 'admin', role: 'admin', name: 'Administrador BatePorta' }, 12);
     res.status(201).json({
       token,
-      admin: { name: 'Administrador PatePortas' },
+      admin: { name: 'Administrador BatePorta' },
     });
   });
 
@@ -987,10 +1109,10 @@ async function startServer() {
       return;
     }
 
-    const token = signToken({ sub: 'admin', role: 'admin', name: 'Administrador PatePortas' }, 12);
+    const token = signToken({ sub: 'admin', role: 'admin', name: 'Administrador BatePorta' }, 12);
     res.json({
       token,
-      admin: { name: 'Administrador PatePortas' },
+      admin: { name: 'Administrador BatePorta' },
     });
   });
 
@@ -1001,7 +1123,10 @@ async function startServer() {
     const db = getDb();
     const allOrders = getAllOrdersWithOwner(db);
     const allRequests = getAllRequestsWithOwner(db);
-    const totalRevenueKz = allOrders.reduce((sum, o) => sum + (o.totalKz || 0), 0);
+    const totalRevenueKz = allOrders.reduce(
+      (sum, order) => sum + (order.paymentStatus === 'pago' ? order.totalKz || 0 : 0),
+      0
+    );
     const pendingRequests = allRequests.filter(
       (r) => r.status === 'recebida' || r.status === 'em_analise'
     ).length;
@@ -1109,6 +1234,68 @@ async function startServer() {
     res.json({ order: updated });
   });
 
+  app.patch('/api/admin/orders/:orderId/payment', requireAdmin, (req, res) => {
+    const db = getDb();
+    const paymentStatus = req.body?.paymentStatus;
+    const validStatuses = ['pendente', 'em_processamento', 'pago', 'falhado'];
+    if (!validStatuses.includes(paymentStatus)) {
+      res.status(400).json({ error: 'Estado de pagamento inválido.' });
+      return;
+    }
+
+    let owner = null as (typeof db.users)[number] | null;
+    let updated: Order | null = null;
+    for (const user of db.users) {
+      const order = user.workspace.orders.find((item) => item.id === req.params.orderId);
+      if (order) {
+        owner = user;
+        updated = order;
+        break;
+      }
+    }
+
+    if (!owner || !updated) {
+      res.status(404).json({ error: 'Encomenda não encontrada.' });
+      return;
+    }
+    if (updated.paymentStatus === 'pago' && paymentStatus !== 'pago') {
+      res.status(409).json({ error: 'Um pagamento confirmado não pode ser revertido por este formulário.' });
+      return;
+    }
+
+    const reference = sanitizeStr(req.body?.paymentReference, 120);
+    if (paymentStatus === 'pago' && !reference && !updated.paymentReference) {
+      res.status(400).json({ error: 'Registe a referência ou comprovativo antes de confirmar o pagamento.' });
+      return;
+    }
+
+    updated.paymentStatus = paymentStatus;
+    if (reference) updated.paymentReference = reference;
+
+    const budgetItem = owner.workspace.budgetItems.find((item) => item.sourceOrderId === updated?.id);
+    if (budgetItem) {
+      budgetItem.paidKz = paymentStatus === 'pago' ? updated.totalKz : 0;
+      budgetItem.status = paymentStatus === 'pago' ? 'pago' : 'pendente';
+    }
+
+    if (paymentStatus === 'pago') {
+      const linkedItems = new Map<string, number>();
+      updated.items.forEach((item) => {
+        if (item.linkedAlambamentoItemId) {
+          linkedItems.set(item.linkedAlambamentoItemId, item.unitPriceKz * item.quantity);
+        }
+      });
+      owner.workspace.alambamentoItems = owner.workspace.alambamentoItems.map((item) =>
+        linkedItems.has(item.id)
+          ? { ...item, status: 'comprado', actualPriceKz: linkedItems.get(item.id) || item.estimatedPriceKz }
+          : item
+      );
+    }
+
+    persistDb();
+    res.json({ order: updated });
+  });
+
   app.patch('/api/admin/requests/:requestId', requireAdmin, (req, res) => {
     const db = getDb();
     const status = req.body?.status as PackageRequestStatus | undefined;
@@ -1175,7 +1362,7 @@ async function startServer() {
       priceKz,
       discountPercent: discountPercent > 0 ? discountPercent : undefined,
       unit: sanitizeStr(req.body?.unit, 60) || 'Unidade',
-      description: sanitizeStr(req.body?.description, 600) || 'Produto oficial PatePortas.',
+      description: sanitizeStr(req.body?.description, 600) || 'Produto oficial BatePorta.',
       image: sanitizeImagePath(req.body?.image),
       editorialTag: sanitizeStr(req.body?.editorialTag, 40) || 'Em Stock',
       variants:
@@ -1187,7 +1374,7 @@ async function startServer() {
       highlights:
         Array.isArray(req.body?.highlights) && req.body.highlights.length > 0
           ? req.body.highlights.map((h: unknown) => sanitizeStr(h, 140)).filter(Boolean)
-          : ['Verificado pela equipa PatePortas em Angola'],
+          : ['Verificado pela equipa BatePorta em Angola'],
     };
 
     db.catalog.unshift(product);
@@ -1248,7 +1435,7 @@ async function startServer() {
     const pkg: ServicePackage = {
       id: `pkg-${Date.now().toString(36)}`,
       name,
-      subtitle: sanitizeStr(req.body?.subtitle, 180) || 'Pacote oficial PatePortas',
+      subtitle: sanitizeStr(req.body?.subtitle, 180) || 'Pacote oficial BatePorta',
       ceremonies:
         Array.isArray(req.body?.ceremonies) && req.body.ceremonies.length > 0
           ? req.body.ceremonies
@@ -1261,7 +1448,7 @@ async function startServer() {
       features:
         Array.isArray(req.body?.features) && req.body.features.length > 0
           ? req.body.features.map((f: unknown) => sanitizeStr(f, 180)).filter(Boolean)
-          : ['Coordenação integral pela equipa PatePortas'],
+          : ['Coordenação integral pela equipa BatePorta'],
     };
 
     db.packages.unshift(pkg);
@@ -1314,7 +1501,7 @@ async function startServer() {
     }
     const slide: HeroSlide = {
       id: `slide-${Date.now().toString(36)}`,
-      badge: sanitizeStr(req.body?.badge, 120) || 'Destaque PatePortas Angola',
+      badge: sanitizeStr(req.body?.badge, 120) || 'Destaque BatePorta Angola',
       headline,
       highlightText: sanitizeStr(req.body?.highlightText, 120) || 'com excelência e tradição.',
       subtitle: sanitizeStr(req.body?.subtitle, 320) || 'Organize cada etapa do seu matrimónio em Angola.',
@@ -1363,7 +1550,7 @@ async function startServer() {
     const campaign: PromoCampaign = {
       id: `camp-${Date.now().toString(36)}`,
       title,
-      description: sanitizeStr(req.body?.description, 320) || 'Campanha oficial PatePortas.',
+      description: sanitizeStr(req.body?.description, 320) || 'Campanha oficial BatePorta.',
       ribbonText: sanitizeStr(req.body?.ribbonText, 180) || title,
       discountLabel: sanitizeStr(req.body?.discountLabel, 50) || 'Campanha Ativa',
       targetSection: sanitizeNavSection(req.body?.targetSection, 'loja'),
@@ -1408,7 +1595,7 @@ async function startServer() {
     const discount: DiscountCoupon = {
       id: `disc-${Date.now().toString(36)}`,
       code,
-      description: sanitizeStr(req.body?.description, 200) || `Desconto de ${discountPercent}% PatePortas`,
+      description: sanitizeStr(req.body?.description, 200) || `Desconto de ${discountPercent}% BatePorta`,
       discountPercent,
       minOrderKz: Math.max(0, Math.floor(Number(req.body?.minOrderKz) || 0)),
       expiresAt: sanitizeStr(req.body?.expiresAt, 20) || '2027-12-31',
@@ -1490,7 +1677,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(process.cwd(), 'dist');
+    const distDir = path.resolve(process.cwd(), 'public');
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       const indexPath = path.resolve(distDir, 'index.html');
@@ -1502,12 +1689,18 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`PatePortas server listening on http://0.0.0.0:${PORT}`);
-  });
+  return app;
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start PatePortas server:', err);
-  process.exit(1);
-});
+if (process.env.VERCEL !== '1') {
+  createApp()
+    .then((app) => {
+      app.listen(PORT, '0.0.0.0', () => {
+        console.log(`BatePorta server listening on http://0.0.0.0:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to start BatePorta server:', err);
+      process.exit(1);
+    });
+}

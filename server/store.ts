@@ -10,10 +10,11 @@ import type {
   PromotionsConfig,
   ServicePackage,
   UserAccountType,
-} from '../src/types';
-import { CATALOG_PRODUCTS } from '../src/data/catalog';
-import { PATEPORTAS_PACKAGES } from '../src/data/packages';
-import { INITIAL_STATE } from '../src/data/initialData';
+} from '../src/types.js';
+import { CATALOG_PRODUCTS } from '../src/data/catalog.js';
+import { BATEPORTA_PACKAGES } from '../src/data/packages.js';
+import { INITIAL_STATE } from '../src/data/initialData.js';
+import { getRequestDatabase, markRequestDatabaseDirty } from './postgres-store.js';
 
 export interface StoredUserRecord {
   id: string;
@@ -24,6 +25,7 @@ export interface StoredUserRecord {
   storeName?: string;
   storeCategory?: string;
   passwordHash: string;
+  tokenVersion?: number;
   status: 'ativo' | 'suspenso';
   createdAt: string;
   workspace: AppState;
@@ -44,12 +46,27 @@ export interface AuthTokenPayload {
   accountType?: UserAccountType;
   email?: string;
   name?: string;
+  tokenVersion?: number;
   exp: number;
 }
 
+const configuredSessionSecret = process.env.SESSION_SECRET?.trim() || '';
+
+if (process.env.NODE_ENV === 'production' && configuredSessionSecret.length < 32) {
+  throw new Error(
+    'SESSION_SECRET tem de estar configurado em produção com pelo menos 32 caracteres. ' +
+      'A aplicação não pode gerar um segredo aleatório em cada arranque.'
+  );
+}
+
+const configuredAdminPasscode = process.env.ADMIN_PASSCODE?.trim() || '';
+if (process.env.NODE_ENV === 'production' && configuredAdminPasscode.length > 0 && configuredAdminPasscode.length < 16) {
+  throw new Error('ADMIN_PASSCODE deve ter pelo menos 16 caracteres em produção.');
+}
+
 const SESSION_SECRET =
-  process.env.SESSION_SECRET && process.env.SESSION_SECRET.trim().length >= 16
-    ? process.env.SESSION_SECRET.trim()
+  configuredSessionSecret.length >= 16
+    ? configuredSessionSecret
     : crypto.randomBytes(32).toString('hex');
 
 const DATA_DIR = path.resolve(process.cwd(), '.data');
@@ -59,7 +76,7 @@ export const DEFAULT_PROMOTIONS: PromotionsConfig = {
   slides: [
     {
       id: 'slide-1',
-      badge: 'PatePortas Angola · Matrimónio Tradicional & Cerimónias',
+      badge: 'BatePorta Angola · Matrimónio Tradicional & Cerimónias',
       headline: 'Celebre a união das famílias com distinção,',
       highlightText: 'do Pedido ao Casamento.',
       subtitle:
@@ -75,7 +92,7 @@ export const DEFAULT_PROMOTIONS: PromotionsConfig = {
       headline: 'Complete toda a Lista do Dote em Kwanzas',
       highlightText: 'com entrega nas 18 províncias.',
       subtitle:
-        'Panos Samakaka de gala, baús de enxoval, fato do pai e bebidas tradicionais com curadoria PatePortas e cupão PATE10 ativo na boutique.',
+        'Panos Samakaka de gala, baús de enxoval, fato do pai e bebidas tradicionais com curadoria BatePorta e cupão BATE10 ativo na boutique.',
       ctaLabel: 'Explorar Boutique Oficial',
       ctaSection: 'loja',
       image: '/src/assets/images/product_alambamento_enxoval_1797244815830.jpg',
@@ -88,7 +105,7 @@ export const DEFAULT_PROMOTIONS: PromotionsConfig = {
       highlightText: 'proposta fechada em Kwanzas.',
       subtitle:
         'A nossa equipa coordena Apresentação, Pedido, Alambamento e Casamento — desde o protocolo dos mais-velhos até ao banquete final.',
-      ctaLabel: 'Solicitar Pacote PatePortas',
+      ctaLabel: 'Solicitar Pacote BatePorta',
       ctaSection: 'pacotes',
       image: '/src/assets/images/product_catering_decor_1797244818628.jpg',
       active: true,
@@ -99,9 +116,9 @@ export const DEFAULT_PROMOTIONS: PromotionsConfig = {
       id: 'camp-1',
       title: 'Campanha Alambamento Real 2026',
       description:
-        'Desconto imediato de 10% em kits de Alambamento, panos Samakaka e alianças usando o código PATE10 no cesto de compras.',
-      ribbonText: 'Campanha Alambamento Real · Use o cupão PATE10 para 10% de desconto na Boutique',
-      discountLabel: '10% OFF · PATE10',
+        'Desconto imediato de 10% em kits de Alambamento, panos Samakaka e alianças usando o código BATE10 no cesto de compras.',
+      ribbonText: 'Campanha Alambamento Real · Use o cupão BATE10 para 10% de desconto na Boutique',
+      discountLabel: '10% OFF · BATE10',
       targetSection: 'loja',
       active: true,
     },
@@ -119,8 +136,8 @@ export const DEFAULT_PROMOTIONS: PromotionsConfig = {
   discounts: [
     {
       id: 'disc-1',
-      code: 'PATE10',
-      description: '10% de desconto em artigos de Alambamento e Casamento na Boutique PatePortas',
+      code: 'BATE10',
+      description: '10% de desconto em artigos de Alambamento e Casamento na Boutique BatePorta',
       discountPercent: 10,
       minOrderKz: 100000,
       expiresAt: '2027-12-31',
@@ -141,8 +158,8 @@ export const DEFAULT_PROMOTIONS: PromotionsConfig = {
       id: 'pop-1',
       title: 'Campanha Especial de Alambamento & Casamento',
       message:
-        'Aproveite 10% de desconto imediato na Boutique PatePortas em conjuntos de dote, panos Samakaka e alianças em Ouro 18k. Válido para todas as 18 províncias de Angola.',
-      couponCode: 'PATE10',
+        'Aproveite 10% de desconto imediato na Boutique BatePorta em conjuntos de dote, panos Samakaka e alianças em Ouro 18k. Válido para todas as 18 províncias de Angola.',
+      couponCode: 'BATE10',
       ctaLabel: 'Aproveitar na Boutique',
       ctaSection: 'loja',
       delaySeconds: 12,
@@ -268,12 +285,12 @@ export function cloneInitialWorkspace(userName: string, province = 'Luanda'): Ap
   return cloned;
 }
 
-function createDefaultDb(): ServerDatabase {
+export function createDefaultDb(): ServerDatabase {
   return {
     adminPasswordHash: null,
     users: [],
     catalog: JSON.parse(JSON.stringify(CATALOG_PRODUCTS)) as CatalogProduct[],
-    packages: JSON.parse(JSON.stringify(PATEPORTAS_PACKAGES)) as ServicePackage[],
+    packages: JSON.parse(JSON.stringify(BATEPORTA_PACKAGES)) as ServicePackage[],
     promotions: JSON.parse(JSON.stringify(DEFAULT_PROMOTIONS)) as PromotionsConfig,
     intermediaries: [],
   };
@@ -281,7 +298,13 @@ function createDefaultDb(): ServerDatabase {
 
 let cachedDb: ServerDatabase | null = null;
 
+export function setCachedDb(db: ServerDatabase): void {
+  cachedDb = db;
+}
+
 export function getDb(): ServerDatabase {
+  const requestDb = getRequestDatabase();
+  if (requestDb) return requestDb;
   if (cachedDb) return cachedDb;
   try {
     const safeFile = ensureConfinedPath(DB_FILE, DATA_DIR);
@@ -326,7 +349,7 @@ export function getDb(): ServerDatabase {
         packages:
           Array.isArray(parsed.packages) && parsed.packages.length > 0
             ? parsed.packages
-            : (JSON.parse(JSON.stringify(PATEPORTAS_PACKAGES)) as ServicePackage[]),
+            : (JSON.parse(JSON.stringify(BATEPORTA_PACKAGES)) as ServicePackage[]),
         promotions,
         intermediaries: Array.isArray(parsed.intermediaries) ? parsed.intermediaries : [],
       };
@@ -341,6 +364,10 @@ export function getDb(): ServerDatabase {
 }
 
 export function persistDb(): void {
+  if (process.env.DATABASE_URL) {
+    markRequestDatabaseDirty();
+    return;
+  }
   if (!cachedDb) return;
   try {
     const safeDir = ensureConfinedPath(DATA_DIR, process.cwd());

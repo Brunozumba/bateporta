@@ -18,6 +18,7 @@ import {
   CatalogProduct,
   CeremonyPhase,
   Order,
+  PaymentStatus,
   PackageRequestStatus,
   ProductCategory,
   PromotionsConfig,
@@ -32,6 +33,7 @@ import {
   deleteAdminUser,
   fetchAdminOverview,
   updateAdminOrderStatus,
+  updateAdminOrderPaymentStatus,
   updateAdminPackage,
   updateAdminProduct,
   updateAdminRequest,
@@ -72,7 +74,7 @@ const ADMIN_TABS: { id: AdminTab; label: string; icon: React.ComponentType<{ cla
   { id: 'requests', label: 'Solicitações & Dotes', icon: Briefcase },
   { id: 'orders', label: 'Encomendas', icon: ShoppingBag },
   { id: 'catalog', label: 'Catálogo da Loja', icon: Package },
-  { id: 'packages', label: 'Pacotes PatePortas', icon: Briefcase },
+  { id: 'packages', label: 'Pacotes BatePorta', icon: Briefcase },
   { id: 'users', label: 'Utilizadores & Lojas', icon: Users },
 ];
 
@@ -97,6 +99,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [data, setData] = useState<AdminOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [paymentReferenceDrafts, setPaymentReferenceDrafts] = useState<Record<string, string>>({});
 
   // Request proposal modal
   const [editingRequest, setEditingRequest] = useState<AdminRequestRecord | null>(null);
@@ -109,7 +112,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [prodName, setProdName] = useState('');
   const [prodCategory, setProdCategory] = useState<ProductCategory>('Kits de Alambamento');
   const [prodPhase, setProdPhase] = useState<CeremonyPhase>('alambamento');
-  const [prodVendor, setProdVendor] = useState('PatePortas Atelier');
+  const [prodVendor, setProdVendor] = useState('BatePorta Atelier');
   const [prodProvince, setProdProvince] = useState('Luanda');
   const [prodPrice, setProdPrice] = useState(150000);
   const [prodUnit, setProdUnit] = useState('Conjunto');
@@ -177,6 +180,27 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     }
   };
 
+  const handleOrderPaymentStatusChange = async (
+    orderId: string,
+    paymentStatus: PaymentStatus
+  ) => {
+    const reference =
+      paymentReferenceDrafts[orderId]?.trim() ||
+      data?.orders.find((order) => order.id === orderId)?.paymentReference ||
+      '';
+    if (paymentStatus === 'pago' && !reference) {
+      onNotify('Indique a referência ou comprovativo antes de confirmar o pagamento.');
+      return;
+    }
+    try {
+      await updateAdminOrderPaymentStatus(adminToken, orderId, paymentStatus, reference || undefined);
+      onNotify(`Pagamento da encomenda #${orderId} actualizado para ${paymentStatus}.`);
+      loadData();
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Erro ao actualizar pagamento.');
+    }
+  };
+
   const openRequestEditor = (req: AdminRequestRecord) => {
     setEditingRequest(req);
     setReqStatus(req.status === 'recebida' ? 'proposta_enviada' : req.status);
@@ -209,17 +233,17 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         name: prodName.trim(),
         category: prodCategory,
         phase: prodPhase,
-        vendor: prodVendor.trim() || 'PatePortas',
+        vendor: prodVendor.trim() || 'BatePorta',
         province: prodProvince,
         priceKz: Number(prodPrice) || 100000,
         unit: prodUnit.trim() || 'Unidade',
-        description: prodDesc.trim() || 'Artigo oficial PatePortas.',
+        description: prodDesc.trim() || 'Artigo oficial BatePorta.',
       });
       onCatalogChanged(res.catalog);
       setShowNewProduct(false);
       setProdName('');
       setProdDesc('');
-      onNotify('Novo produto publicado na Loja PatePortas.');
+      onNotify('Novo produto publicado na Loja BatePorta.');
       loadData();
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Erro ao criar produto.');
@@ -272,12 +296,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     try {
       const res = await createAdminPackage(adminToken, {
         name: pkgName.trim(),
-        subtitle: pkgSubtitle.trim() || 'Pacote personalizado PatePortas',
+        subtitle: pkgSubtitle.trim() || 'Pacote personalizado BatePorta',
         startingPriceKz: Number(pkgPrice) || 1000000,
         guestCapacity: pkgCapacity.trim() || 'Até 150 convidados',
         ceremonies: pkgCeremonies.length > 0 ? pkgCeremonies : ['alambamento'],
         includesDowryProcurement: true,
-        features: features.length > 0 ? features : ['Acompanhamento completo PatePortas'],
+        features: features.length > 0 ? features : ['Acompanhamento completo BatePorta'],
       });
       onPackagesChanged(res.packages);
       setShowNewPackage(false);
@@ -322,7 +346,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       <aside className="w-full lg:w-[252px] bg-[#141413] text-white flex flex-col shrink-0">
         <div className="h-16 px-6 flex items-center justify-between border-b border-white/10">
           <span className="font-serif text-lg font-semibold tracking-tight whitespace-nowrap">
-            PatePortas Admin
+            BatePorta Admin
           </span>
         </div>
 
@@ -372,7 +396,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         {/* Top Breadcrumb Bar */}
         <header className="h-16 bg-white border-b border-[#E5E3DD] px-4 sm:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-xs sm:text-sm text-[#5C5B57] truncate">
-            <span>PatePortas</span>
+            <span>BatePorta</span>
             <span aria-hidden="true">/</span>
             <span>Administração</span>
             <span aria-hidden="true">/</span>
@@ -423,7 +447,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 <div className="space-y-8">
                   <div>
                     <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#141413]">
-                      Centro de Operações PatePortas
+                      Centro de Operações BatePorta
                     </h1>
                     <p className="mt-1 text-sm text-[#5C5B57]">
                       Controlo central de casais registados, encomendas em Kwanzas, pedidos de pacotes personalizados e catálogo.
@@ -616,7 +640,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               </span>
                             </div>
                             <div>
-                              <span className="text-[#5C5B57]">Proposta PatePortas:</span>{' '}
+                              <span className="text-[#5C5B57]">Proposta BatePorta:</span>{' '}
                               <span className="font-mono font-semibold text-[#166534] tabular-nums">
                                 {req.adminProposalKz ? formatKz(req.adminProposalKz) : 'Por enviar'}
                               </span>
@@ -685,9 +709,35 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               </td>
                               <td className="py-3.5 px-4 text-xs text-[#5C5B57]">
                                 <p>{PAYMENT_METHOD_LABEL[order.paymentMethod]}</p>
-                                {order.paymentReference && (
-                                  <p className="font-mono text-[#141413]">{order.paymentReference}</p>
-                                )}
+                                <input
+                                  type="text"
+                                  aria-label={`Referência ou comprovativo do pagamento ${order.id}`}
+                                  value={paymentReferenceDrafts[order.id] ?? order.paymentReference ?? ''}
+                                  onChange={(e) =>
+                                    setPaymentReferenceDrafts((current) => ({
+                                      ...current,
+                                      [order.id]: e.target.value,
+                                    }))
+                                  }
+                                  placeholder="Referência / comprovativo"
+                                  className="mt-2 w-full max-w-[180px] px-2 py-1 text-xs bg-white border border-[#E5E3DD] rounded-md"
+                                />
+                                <select
+                                  aria-label={`Estado do pagamento da encomenda ${order.id}`}
+                                  value={order.paymentStatus || 'pendente'}
+                                  onChange={(e) =>
+                                    handleOrderPaymentStatusChange(
+                                      order.id,
+                                      e.target.value as PaymentStatus
+                                    )
+                                  }
+                                  className="mt-2 max-w-[150px] px-2 py-1 text-xs bg-[#F9F9F8] border border-[#E5E3DD] rounded-md"
+                                >
+                                  <option value="pendente">Pendente</option>
+                                  <option value="em_processamento">Em validação</option>
+                                  <option value="pago">Pago (verificado)</option>
+                                  <option value="falhado">Falhado</option>
+                                </select>
                               </td>
                               <td className="py-3.5 px-4 text-right font-mono font-semibold text-[#141413] tabular-nums whitespace-nowrap">
                                 {formatKz(order.totalKz)}
@@ -731,7 +781,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                       <h1 className="font-serif text-2xl font-semibold text-[#141413]">
-                        Catálogo da Loja PatePortas ({data.catalog.length})
+                        Catálogo da Loja BatePorta ({data.catalog.length})
                       </h1>
                       <p className="mt-1 text-sm text-[#5C5B57]">
                         Adicione novos artigos, ajuste preços em Kwanzas ou gira a disponibilidade de stock.
@@ -823,7 +873,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                       <h1 className="font-serif text-2xl font-semibold text-[#141413]">
-                        Pacotes Oficiais PatePortas ({data.packages.length})
+                        Pacotes Oficiais BatePorta ({data.packages.length})
                       </h1>
                       <p className="mt-1 text-sm text-[#5C5B57]">
                         Edite os preços base ou crie novos pacotes chave-na-mão apresentados aos clientes.
@@ -1053,7 +1103,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </div>
               <div>
                 <label className="block text-xs font-medium text-[#141413] mb-1">
-                  Valor Proposto PatePortas (Kz)
+                  Valor Proposto BatePorta (Kz)
                 </label>
                 <input
                   type="number"
@@ -1255,7 +1305,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           >
             <div className="flex items-center justify-between">
               <h2 className="font-serif text-xl font-semibold text-[#141413]">
-                Novo Pacote PatePortas
+                Novo Pacote BatePorta
               </h2>
               <button
                 type="button"

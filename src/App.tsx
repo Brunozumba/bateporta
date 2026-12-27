@@ -27,7 +27,7 @@ import {
   ServicePackage,
 } from './types';
 import { CATALOG_PRODUCTS } from './data/catalog';
-import { PATEPORTAS_PACKAGES } from './data/packages';
+import { BATEPORTA_PACKAGES } from './data/packages';
 import { INITIAL_STATE } from './data/initialData';
 import { generateId } from './utils/format';
 import {
@@ -52,7 +52,7 @@ import { AuthModal } from './components/AuthModal';
 import { AdminLoginModal } from './components/AdminLoginModal';
 import { AdminDashboardView } from './components/AdminDashboardView';
 import { LandingView } from './components/LandingView';
-import { PatePortasLogo } from './components/PatePortasLogo';
+import { BatePortaLogo } from './components/PatePortasLogo';
 import {
   DocumentacaoIntroView,
   GestaoIntroView,
@@ -63,7 +63,7 @@ import { ImbondeiroIcon } from './components/AfricanMotifs';
 export default function App() {
   // Server-backed live catalog, packages & admin promotions
   const [catalog, setCatalog] = useState<CatalogProduct[]>(CATALOG_PRODUCTS);
-  const [packages, setPackages] = useState<ServicePackage[]>(PATEPORTAS_PACKAGES);
+  const [packages, setPackages] = useState<ServicePackage[]>(BATEPORTA_PACKAGES);
   const [promotions, setPromotions] = useState<PromotionsConfig>({
     slides: [],
     campaigns: [],
@@ -199,7 +199,7 @@ export default function App() {
     setAuthUser(payload.user);
     setState(payload.workspace);
     window.setTimeout(() => setWorkspaceReadyToSync(true), 100);
-    showToast(`Bem-vindo(a) ao PatePortas, ${payload.user.name}.`);
+    showToast(`Bem-vindo(a) ao BatePorta, ${payload.user.name}.`);
   };
 
   const handleLogoutUser = () => {
@@ -215,7 +215,7 @@ export default function App() {
   const handleAdminAuthenticated = (token: string) => {
     setAdminToken(token);
     setAdminViewActive(true);
-    showToast('Sessão de administrador PatePortas iniciada.');
+    showToast('Sessão de administrador BatePorta iniciada.');
   };
 
   const handleLogoutAdmin = () => {
@@ -340,7 +340,7 @@ export default function App() {
         ...prev.savedDocuments,
       ],
     }));
-    showToast('Documento guardado na sua conta PatePortas.');
+    showToast('Documento guardado na sua conta BatePorta.');
   };
 
   const handleDeleteDocument = (id: string) => {
@@ -356,11 +356,11 @@ export default function App() {
   ): Promise<PackageRequest> => {
     if (!userToken) {
       openAuth('register');
-      throw new Error('Entre ou crie uma conta para enviar uma solicitação à PatePortas.');
+      throw new Error('Entre ou crie uma conta para enviar uma solicitação à BatePorta.');
     }
     const res = await submitUserPackageRequest(userToken, payload);
     setState(res.workspace);
-    showToast(`Solicitação #${res.request.id} enviada à equipa PatePortas.`);
+    showToast(`Solicitação #${res.request.id} enviada à equipa BatePorta.`);
     return res.request;
   };
 
@@ -824,7 +824,7 @@ export default function App() {
         <div className="h-[3px] w-full samakaka-accent-rule" aria-hidden="true" />
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-5 text-xs text-[#66555A]">
           <div>
-            <p className="font-serif text-lg font-semibold text-[#260A14]">PatePortas</p>
+            <p className="font-serif text-lg font-semibold text-[#260A14]">BatePorta</p>
             <p className="mt-1">
               Instituição de matrimónio tradicional e cerimónias em Angola: Apresentações, Pedidos, Alambamentos, Casamentos, Documentação Oficial e Pacotes Personalizados.
             </p>
@@ -889,14 +889,14 @@ export default function App() {
             <button
               type="button"
               onClick={handleFooterAdminClick}
-              aria-label="PatePortas"
+              aria-label="BatePorta"
               className={`group inline-flex items-center justify-center p-1.5 rounded-xl border transition-all shrink-0 cursor-pointer ${
                 adminToken
                   ? 'bg-[#260A14] border-[#C8942E] ring-2 ring-[#C8942E]/30'
                   : 'bg-[#FDFBF7] hover:bg-[#260A14] border-[#EAE1D5] hover:border-[#260A14]'
               }`}
             >
-              <PatePortasLogo
+              <BatePortaLogo
                 size={30}
                 inverted={Boolean(adminToken)}
                 className="shrink-0 transition-transform duration-200 group-hover:scale-105"
@@ -964,7 +964,7 @@ export default function App() {
             <div className="bg-[#260A14] px-6 py-5 text-white flex items-start justify-between gap-4">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#E8C574]">
-                  Campanha Oficial PatePortas
+                  Campanha Oficial BatePorta
                 </p>
                 <h2 id="promo-popup-title" className="mt-1 font-serif text-2xl font-semibold leading-snug">
                   {activePopup.title}

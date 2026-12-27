@@ -10,7 +10,7 @@ import {
 import { HERO_IMAGE_PATH } from '../data/catalog';
 import { formatKz, PHASE_META } from '../utils/format';
 import { SafeImage } from './SafeImage';
-import { PatePortasLogo } from './PatePortasLogo';
+import { BatePortaLogo } from './PatePortasLogo';
 import {
   AfricanMotifDivider,
   ImbondeiroIcon,
@@ -107,7 +107,7 @@ const CEREMONY_STAGES: StageShowcase[] = [
     deliverables: [
       'Convites de Casamento e Cartões de Agradecimento oficiais',
       'Mapa de convidados, confirmações RSVP e precedência de mesas',
-      'Realização integral de Alambamento e Casamento pela PatePortas',
+      'Realização integral de Alambamento e Casamento pela BatePorta',
     ],
     ctaLabel: 'Consultar Pacotes Completos',
     ctaAction: 'pacotes',
@@ -117,7 +117,7 @@ const CEREMONY_STAGES: StageShowcase[] = [
 const ANGOLAN_STORIES = [
   {
     quote:
-      'Recebemos a carta com 24 itens do Alambamento e precisávamos de rigor absoluto. No PatePortas organizámos cada bem, adquirimos os panos e o baú em Kwanzas e a equipa assegurou a entrega pontual.',
+      'Recebemos a carta com 24 itens do Alambamento e precisávamos de rigor absoluto. No BatePorta organizámos cada bem, adquirimos os panos e o baú em Kwanzas e a equipa assegurou a entrega pontual.',
     couple: 'Nádia & Mateus Domingos',
     ceremony: 'Alambamento & Casamento',
     location: 'Talatona, Luanda',
@@ -133,7 +133,7 @@ const ANGOLAN_STORIES = [
     quote:
       'Residindo fora de Luanda, procurávamos uma instituição de confiança para a cerimónia no Lubango. O plano personalizado de dote apresentou orçamento transparente em Kwanzas e execução irrepreensível.',
     couple: 'Mário & Domingas Kiala',
-    ceremony: 'Plano Personalizado PatePortas',
+    ceremony: 'Plano Personalizado BatePorta',
     location: 'Lubango, Huíla',
   },
 ];
@@ -141,7 +141,7 @@ const ANGOLAN_STORIES = [
 const FALLBACK_SLIDES = [
   {
     id: 'default-1',
-    badge: 'PatePortas Angola · Matrimónio Tradicional & Cerimónias',
+    badge: 'BatePorta Angola · Matrimónio Tradicional & Cerimónias',
     headline: 'Celebre a união das famílias com distinção,',
     highlightText: 'do Pedido ao Casamento.',
     subtitle:
@@ -222,7 +222,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
             <SafeImage
               src={currentSlide.image}
               alt={currentSlide.headline}
-              title="PatePortas Angola"
+              title="BatePorta Angola"
               subtitle="Apresentação · Pedido · Alambamento · Casamento"
               className="w-full h-full object-cover object-center transition-all duration-700"
             />
@@ -234,7 +234,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
 
           <div className="relative z-10 px-6 sm:px-9 lg:px-11 pt-7 sm:pt-9 pb-6 max-w-2xl">
             <div className="inline-flex items-center gap-2.5 text-xs font-semibold text-[#E8C574] tracking-wide">
-              <PatePortasLogo size={24} inverted className="shrink-0" />
+              <BatePortaLogo size={24} inverted className="shrink-0" />
               <span>{currentSlide.badge}</span>
             </div>
 
@@ -416,7 +416,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9F1239]">
               <QuindaBasketIcon size={16} />
-              <span>Boutique Oficial PatePortas</span>
+              <span>Boutique Oficial BatePorta</span>
             </div>
             <h2 className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[#260A14] tracking-tight">
               Artigos de Dote, Enxoval e Celebração
@@ -712,7 +712,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9F1239]">
               <SamakakaDiamondIcon size={15} />
-              <span>Produção Integral &amp; Assessoria PatePortas</span>
+              <span>Produção Integral &amp; Assessoria BatePorta</span>
             </div>
             <h2 className="mt-1 font-serif text-2xl sm:text-3xl font-semibold text-[#260A14] tracking-tight">
               Pacotes Cerimoniais e Planos Personalizados de Dote
@@ -834,14 +834,14 @@ export const LandingView: React.FC<LandingViewProps> = ({
           <div className="max-w-2xl space-y-2">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#9F1239]">
               <ImbondeiroIcon size={18} />
-              <span>Quem Somos · A Casa PatePortas Angola</span>
+              <span>Quem Somos · A Casa BatePorta Angola</span>
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl font-semibold text-[#260A14] leading-snug">
               Dignidade, cultura angolana e rigor na realização de cada matrimónio
             </h2>
             <p className="text-xs sm:text-sm text-[#66555A] leading-relaxed">
               Inspirada no gesto respeitoso de bater às portas da família da noiva, a{' '}
-              <strong className="text-[#260A14]">PatePortas</strong> reúne protocolo tradicional,
+              <strong className="text-[#260A14]">BatePorta</strong> reúne protocolo tradicional,
               tecnologia de gestão familiar, curadoria de fornecedores angolanos e produção completa
               de eventos em Luanda e nas restantes 17 províncias.
             </p>
@@ -861,7 +861,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
               onClick={() => onNavigate('pacotes')}
               className="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 text-xs font-semibold text-[#260A14] bg-[#F6F0E6] hover:bg-[#EAE1D5] rounded-full transition-colors whitespace-nowrap cursor-pointer"
             >
-              <span>Falar com a Equipa PatePortas</span>
+              <span>Falar com a Equipa BatePorta</span>
             </button>
           </div>
         </div>
@@ -909,7 +909,7 @@ export const LandingView: React.FC<LandingViewProps> = ({
           <div>
             <p className="text-xs font-semibold text-[#9F1239]">Testemunhos em Angola</p>
             <h2 className="mt-0.5 font-serif text-2xl font-semibold text-[#260A14]">
-              Famílias que Confiaram na PatePortas
+              Famílias que Confiaram na BatePorta
             </h2>
           </div>
         </div>
@@ -940,9 +940,9 @@ export const LandingView: React.FC<LandingViewProps> = ({
         <div className="p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
           <div className="max-w-2xl space-y-2">
             <div className="inline-flex items-center gap-2.5">
-              <PatePortasLogo size={30} inverted />
+              <BatePortaLogo size={30} inverted />
               <span className="text-xs font-semibold tracking-wide text-[#E8C574]">
-                PatePortas Angola · Inicie o Seu Processo Hoje
+                BatePorta Angola · Inicie o Seu Processo Hoje
               </span>
             </div>
             <h2 className="font-serif text-2xl sm:text-3xl font-semibold leading-tight">

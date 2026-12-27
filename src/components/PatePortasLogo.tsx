@@ -1,16 +1,16 @@
 import React from 'react';
 
-interface PatePortasLogoProps {
+interface BatePortaLogoProps {
   size?: number;
   className?: string;
   inverted?: boolean;
 }
 
 /**
- * Emblema geométrico PatePortas:
+ * Emblema geométrico BatePorta:
  * Portal duplo tradicional angolano com losango Samakaka em rubi festivo e ouro.
  */
-export const PatePortasLogo: React.FC<PatePortasLogoProps> = ({
+export const BatePortaLogo: React.FC<BatePortaLogoProps> = ({
   size = 32,
   className = '',
   inverted = false,

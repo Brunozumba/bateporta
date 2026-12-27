@@ -428,7 +428,7 @@ export const PapelariaView: React.FC<PapelariaViewProps> = ({
 
   const handlePrint = () => {
     // Inject dynamic @page orientation before triggering browser print dialog
-    const styleId = 'pateportas-dynamic-print-orientation';
+    const styleId = 'bateporta-dynamic-print-orientation';
     let styleEl = document.getElementById(styleId) as HTMLStyleElement | null;
     if (!styleEl) {
       styleEl = document.createElement('style');
@@ -447,7 +447,7 @@ export const PapelariaView: React.FC<PapelariaViewProps> = ({
     const link = document.createElement('a');
     link.href = url;
     const slug = (title || docType).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 48);
-    link.download = `pateportas-${slug}-${orientation}.txt`;
+    link.download = `bateporta-${slug}-${orientation}.txt`;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -689,7 +689,7 @@ export const PapelariaView: React.FC<PapelariaViewProps> = ({
       ctx.textAlign = 'left';
       ctx.fillText(`${profile.groomName} & ${profile.brideName}`, contentX, height - margin - 26);
       ctx.textAlign = 'right';
-      ctx.fillText('PatePortas · Angola', width - contentX, height - margin - 26);
+      ctx.fillText('BatePorta · Angola', width - contentX, height - margin - 26);
 
       canvas.toBlob((blob) => {
         if (!blob) return;
@@ -697,7 +697,7 @@ export const PapelariaView: React.FC<PapelariaViewProps> = ({
         const link = document.createElement('a');
         link.href = url;
         const slug = (title || docType).toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 48);
-        link.download = `pateportas-${slug}-${orientation}.png`;
+        link.download = `bateporta-${slug}-${orientation}.png`;
         document.body.appendChild(link);
         link.click();
         link.remove();
@@ -723,7 +723,7 @@ export const PapelariaView: React.FC<PapelariaViewProps> = ({
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9F1239] mb-1.5">
             <ProtocolScrollIcon size={16} />
-            <span>Protocolo &amp; Documentação Oficial PatePortas</span>
+            <span>Protocolo &amp; Documentação Oficial BatePorta</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-semibold text-[#260A14] tracking-tight">
             Estúdio de Cartas Oficiais, Convites e Cartões
@@ -1352,7 +1352,7 @@ export const PapelariaView: React.FC<PapelariaViewProps> = ({
                   <span>
                     {profile.groomName} &amp; {profile.brideName}
                   </span>
-                  <span className="font-mono">PatePortas · Angola</span>
+                  <span className="font-mono">BatePorta · Angola</span>
                 </div>
               </div>
             </div>
