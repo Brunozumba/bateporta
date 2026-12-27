@@ -18,6 +18,7 @@ import {
   CatalogProduct,
   CeremonyPhase,
   Order,
+  PaymentStatus,
   PackageRequestStatus,
   ProductCategory,
   PromotionsConfig,
@@ -32,6 +33,7 @@ import {
   deleteAdminUser,
   fetchAdminOverview,
   updateAdminOrderStatus,
+  updateAdminOrderPaymentStatus,
   updateAdminPackage,
   updateAdminProduct,
   updateAdminRequest,
@@ -72,7 +74,7 @@ const ADMIN_TABS: { id: AdminTab; label: string; icon: React.ComponentType<{ cla
   { id: 'requests', label: 'Solicitações & Dotes', icon: Briefcase },
   { id: 'orders', label: 'Encomendas', icon: ShoppingBag },
   { id: 'catalog', label: 'Catálogo da Loja', icon: Package },
-  { id: 'packages', label: 'Pacotes PatePortas', icon: Briefcase },
+  { id: 'packages', label: 'Pacotes BatePorta', icon: Briefcase },
   { id: 'users', label: 'Utilizadores & Lojas', icon: Users },
 ];
 
@@ -109,7 +111,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [prodName, setProdName] = useState('');
   const [prodCategory, setProdCategory] = useState<ProductCategory>('Kits de Alambamento');
   const [prodPhase, setProdPhase] = useState<CeremonyPhase>('alambamento');
-  const [prodVendor, setProdVendor] = useState('PatePortas Atelier');
+  const [prodVendor, setProdVendor] = useState('BatePorta Atelier');
   const [prodProvince, setProdProvince] = useState('Luanda');
   const [prodPrice, setProdPrice] = useState(150000);
   const [prodUnit, setProdUnit] = useState('Conjunto');
@@ -174,6 +176,19 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       loadData();
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Erro ao atualizar encomenda.');
+    }
+  };
+
+  const handleOrderPaymentStatusChange = async (
+    orderId: string,
+    paymentStatus: PaymentStatus
+  ) => {
+    try {
+      await updateAdminOrderPaymentStatus(adminToken, orderId, paymentStatus);
+      onNotify(`Pagamento da encomenda #${orderId} actualizado para ${paymentStatus}.`);
+      loadData();
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Erro ao actualizar pagamento.');
     }
   };
 
@@ -688,6 +703,22 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                                 {order.paymentReference && (
                                   <p className="font-mono text-[#141413]">{order.paymentReference}</p>
                                 )}
+                                <select
+                                  aria-label={`Estado do pagamento da encomenda ${order.id}`}
+                                  value={order.paymentStatus || 'pendente'}
+                                  onChange={(e) =>
+                                    handleOrderPaymentStatusChange(
+                                      order.id,
+                                      e.target.value as PaymentStatus
+                                    )
+                                  }
+                                  className="mt-2 max-w-[150px] px-2 py-1 text-xs bg-[#F9F9F8] border border-[#E5E3DD] rounded-md"
+                                >
+                                  <option value="pendente">Pendente</option>
+                                  <option value="em_processamento">Em validação</option>
+                                  <option value="pago">Pago (verificado)</option>
+                                  <option value="falhado">Falhado</option>
+                                </select>
                               </td>
                               <td className="py-3.5 px-4 text-right font-mono font-semibold text-[#141413] tabular-nums whitespace-nowrap">
                                 {formatKz(order.totalKz)}
