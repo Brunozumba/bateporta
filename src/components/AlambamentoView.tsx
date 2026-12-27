@@ -142,7 +142,7 @@ export const AlambamentoView: React.FC<AlambamentoViewProps> = ({
           </h1>
           <p className="mt-2 text-sm sm:text-base text-[#5C5B57] leading-relaxed">
             {activeListKind === 'alambamento'
-              ? 'Registe e acompanhe todos os itens da carta de Alambamento, compre diretamente na loja ou solicite à equipa PatePortas a aquisição integral do dote.'
+              ? 'Registe e acompanhe todos os itens da carta de Alambamento, compre diretamente na loja ou solicite à equipa BatePorta a aquisição integral do dote.'
               : 'Para famílias cuja tradição exige itens específicos na Apresentação (vinhos de abertura, lembranças aos pais ou cabaz de cortesia).'}
           </p>
         </div>
@@ -173,7 +173,7 @@ export const AlambamentoView: React.FC<AlambamentoViewProps> = ({
             className="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-[#141413] bg-[#F2F1EE] hover:bg-[#E5E3DD] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Briefcase className="w-4 h-4" aria-hidden="true" />
-            <span>Pedir Orçamento à PatePortas</span>
+            <span>Pedir Orçamento à BatePorta</span>
           </button>
 
           <button
