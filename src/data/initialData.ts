@@ -1,4 +1,4 @@
-import { AppState } from '../types';
+import { AppState } from '../types.js';
 
 export const STORAGE_KEY = 'bateporta_angola_state_v3';
 
