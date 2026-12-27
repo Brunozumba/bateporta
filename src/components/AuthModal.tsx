@@ -90,9 +90,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold text-[#9F1239]">Conta PatePortas Angola</p>
+            <p className="text-xs font-semibold text-[#9F1239]">Conta BatePorta Angola</p>
             <h2 id="auth-modal-title" className="mt-0.5 font-serif text-2xl font-semibold text-[#260A14]">
-              {mode === 'login' ? 'Entrar no Seu Painel' : 'Criar Conta PatePortas'}
+              {mode === 'login' ? 'Entrar no Seu Painel' : 'Criar Conta BatePorta'}
             </h2>
           </div>
           <button
