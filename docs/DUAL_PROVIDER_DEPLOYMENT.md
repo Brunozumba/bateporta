@@ -10,7 +10,7 @@ The application has one provider-neutral Express API in `server/app.ts`.
 - **Authentication:** the same bearer-token implementation is used on both providers. Tokens are not bound to a hostname. Set the same `SESSION_SECRET` on both providers so tokens signed by either runtime can be verified by the other.
 - **No Vercel proxy dependency:** Cloudflare handles API requests itself; `API_ORIGIN` and the Vercel bypass secret are no longer required by the Worker.
 
-Cloudflare's Node.js HTTP server integration supports Express on Workers. The Worker compatibility date is after 2026-08-04, when Node.js compatibility is enabled by default; `nodejs_compat` is also declared explicitly in `wrangler.toml`.
+Cloudflare's Node.js HTTP server integration supports Express on Workers. The Worker compatibility date is after 2026-08-04, when Node.js compatibility is enabled by default; `nodejs_compat` is also declared explicitly in `wrangler.toml`. Cloudflare documents support for `node:crypto` (including scrypt), `AsyncLocalStorage`, `node:fs`, `node:path`, and Node HTTP server integration. The app still requires Neon in production, so its JSON-file fallback is not used as persistent storage on Workers.
 
 ## Required Cloudflare secrets
 
