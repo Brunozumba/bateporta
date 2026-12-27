@@ -1,6 +1,6 @@
-import { ServicePackage } from '../types';
+import { ServicePackage } from '../types.js';
 
-export const PATEPORTAS_PACKAGES: ServicePackage[] = [
+export const BATEPORTA_PACKAGES: ServicePackage[] = [
   {
     id: 'pkg-apresentacao',
     name: 'Pacote Apresentação Familiar',
@@ -25,7 +25,7 @@ export const PATEPORTAS_PACKAGES: ServicePackage[] = [
     subtitle: 'Produção integral da cerimónia tradicional e gestão do dote',
     ceremonies: ['pedido', 'alambamento'],
     startingPriceKz: 2850000,
-    idealFor: 'Noivos que querem a equipa PatePortas a montar toda a festa e adquirir a lista do dote',
+    idealFor: 'Noivos que querem a equipa BatePorta a montar toda a festa e adquirir a lista do dote',
     guestCapacity: '80 a 180 convidados',
     deliveryLeadTime: 'Preparação em 21 dias',
     includesDowryProcurement: true,
@@ -57,16 +57,16 @@ export const PATEPORTAS_PACKAGES: ServicePackage[] = [
   },
   {
     id: 'pkg-jornada-completa',
-    name: 'Pacote Jornada Completa PatePortas',
+    name: 'Pacote Jornada Completa BatePorta',
     subtitle: 'As 4 etapas chave-na-mão: Apresentação, Pedido, Alambamento e Casamento',
     ceremonies: ['apresentacao', 'pedido', 'alambamento', 'casamento'],
     startingPriceKz: 8400000,
-    idealFor: 'Casais e famílias em Angola ou na diáspora que confiam todo o processo à PatePortas',
+    idealFor: 'Casais e famílias em Angola ou na diáspora que confiam todo o processo à BatePorta',
     guestCapacity: 'Personalizável por cerimónia',
     deliveryLeadTime: 'Gestor dedicado durante todo o calendário',
     includesDowryProcurement: true,
     features: [
-      'Gestor exclusivo PatePortas para coordenar com os tios porta-vozes das duas famílias',
+      'Gestor exclusivo BatePorta para coordenar com os tios porta-vozes das duas famílias',
       'Realização integral das 4 cerimónias com coerência visual e protocolar',
       'Compra, personalização e entrega da Lista de Apresentação e da Lista do Alambamento',
       'Papelaria completa: todas as cartas, convites, menus e cartões de agradecimento',

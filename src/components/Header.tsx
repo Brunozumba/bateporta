@@ -43,7 +43,7 @@ export const Header: React.FC<HeaderProps> = ({
           onClick={() => handleNavClick('painel')}
           className="font-serif text-[1.4rem] font-semibold tracking-tight text-[#260A14] hover:text-[#9F1239] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#9F1239]"
         >
-          PatePortas
+          BatePorta
         </button>
 
         {/* Zone 2: 5 concise single-line text navigation links */}

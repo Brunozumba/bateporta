@@ -145,7 +145,7 @@ export const EventAssistantPanel: React.FC<EventAssistantPanelProps> = ({
         id: 'rec-dote',
         urgency: unboughtItems.length >= 4 ? 'atencao' : 'info',
         title: `Faltam adquirir ${unboughtItems.length} itens das Listas de Apresentação & Dote`,
-        detail: `Estimativa restante de ${formatKz(unboughtValueKz)}. Pode adquirir na Boutique ou solicitar compra integral à PatePortas.`,
+        detail: `Estimativa restante de ${formatKz(unboughtValueKz)}. Pode adquirir na Boutique ou solicitar compra integral à BatePorta.`,
         actionLabel: 'Ir à Boutique',
         onAction: () => onNavigate('loja'),
       });
@@ -188,7 +188,7 @@ export const EventAssistantPanel: React.FC<EventAssistantPanelProps> = ({
       recommendations.push({
         id: 'rec-pkg',
         urgency: 'info',
-        title: 'Precisa de apoio operacional da equipa PatePortas?',
+        title: 'Precisa de apoio operacional da equipa BatePorta?',
         detail: 'Solicite um pacote chave-na-mão ou plano personalizado com entrega do dote.',
         actionLabel: 'Ver Pacotes',
         onAction: () => onNavigate('pacotes'),

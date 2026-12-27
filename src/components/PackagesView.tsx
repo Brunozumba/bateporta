@@ -54,7 +54,7 @@ export const PackagesView: React.FC<PackagesViewProps> = ({
   // Request modal form state
   const [selectedPackageId, setSelectedPackageId] = useState<string>('custom');
   const [selectedPackageName, setSelectedPackageName] = useState<string>(
-    'Plano Personalizado PatePortas'
+    'Plano Personalizado BatePorta'
   );
   const [isCustomPlan, setIsCustomPlan] = useState<boolean>(true);
   const [ceremonies, setCeremonies] = useState<CeremonyPhase[]>([
@@ -166,13 +166,13 @@ export const PackagesView: React.FC<PackagesViewProps> = ({
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9F1239] mb-1.5">
             <SamakakaDiamondIcon size={15} />
-            <span>Produção Integral &amp; Assessoria Cerimonial PatePortas</span>
+            <span>Produção Integral &amp; Assessoria Cerimonial BatePorta</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-semibold text-[#260A14] tracking-tight">
             Pacotes Cerimoniais e Planos Personalizados
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm text-[#66555A] leading-relaxed">
-            Solicite à equipa PatePortas a realização integral da Apresentação, Pedido, Alambamento ou Casamento — ou apresente um plano personalizado com os dotes exatos requeridos pela família.
+            Solicite à equipa BatePorta a realização integral da Apresentação, Pedido, Alambamento ou Casamento — ou apresente um plano personalizado com os dotes exatos requeridos pela família.
           </p>
         </div>
 
@@ -187,7 +187,7 @@ export const PackagesView: React.FC<PackagesViewProps> = ({
                   : 'text-[#66555A] hover:text-[#260A14]'
               }`}
             >
-              Pacotes PatePortas
+              Pacotes BatePorta
             </button>
             <button
               type="button"
@@ -306,7 +306,7 @@ export const PackagesView: React.FC<PackagesViewProps> = ({
                 Ainda não enviou nenhuma solicitação
               </p>
               <p className="mt-2 text-sm text-[#5C5B57]">
-                Escolha um pacote PatePortas ou monte um plano personalizado com a lista de dote da sua família.
+                Escolha um pacote BatePorta ou monte um plano personalizado com a lista de dote da sua família.
               </p>
               <button
                 type="button"
@@ -397,7 +397,7 @@ export const PackagesView: React.FC<PackagesViewProps> = ({
                   <div className="pt-3 border-t border-[#E5E3DD]/70 space-y-2 text-xs text-[#5C5B57]">
                     {req.adminProposalKz && (
                       <p className="text-[#166534] font-medium">
-                        Proposta Oficial PatePortas:{' '}
+                        Proposta Oficial BatePorta:{' '}
                         <span className="font-mono font-semibold tabular-nums">
                           {formatKz(req.adminProposalKz)}
                         </span>
@@ -405,7 +405,7 @@ export const PackagesView: React.FC<PackagesViewProps> = ({
                     )}
                     {req.adminResponseNote && (
                       <p className="text-[#141413]">
-                        <span className="font-medium text-[#7C1D2E]">Nota da Equipa PatePortas:</span>{' '}
+                        <span className="font-medium text-[#7C1D2E]">Nota da Equipa BatePorta:</span>{' '}
                         {req.adminResponseNote}
                       </p>
                     )}
@@ -445,12 +445,12 @@ export const PackagesView: React.FC<PackagesViewProps> = ({
             <div className="px-6 py-4 border-b border-[#E5E3DD] flex items-center justify-between">
               <div>
                 <h2 id="pkg-req-title" className="font-serif text-xl font-semibold text-[#141413]">
-                  {confirmedRequest ? 'Solicitação Enviada à PatePortas' : selectedPackageName}
+                  {confirmedRequest ? 'Solicitação Enviada à BatePorta' : selectedPackageName}
                 </h2>
                 <p className="text-xs text-[#5C5B57]">
                   {confirmedRequest
                     ? `Protocolo #${confirmedRequest.id} registado com sucesso`
-                    : 'Preencha os detalhes para receber a proposta da equipa PatePortas'}
+                    : 'Preencha os detalhes para receber a proposta da equipa BatePorta'}
                 </p>
               </div>
               <button
@@ -518,7 +518,7 @@ export const PackagesView: React.FC<PackagesViewProps> = ({
                 {/* Ceremonies Included */}
                 <div>
                   <span className="block text-xs font-medium text-[#141413] mb-2">
-                    Cerimónias a Realizar pela PatePortas
+                    Cerimónias a Realizar pela BatePorta
                   </span>
                   <div className="flex flex-wrap gap-2">
                     {CEREMONY_ORDER.map((phase) => {
@@ -621,7 +621,7 @@ export const PackagesView: React.FC<PackagesViewProps> = ({
                         onChange={(e) => setIncludeDowryProcurement(e.target.checked)}
                         className="accent-[#7C1D2E]"
                       />
-                      <span>Quero que a PatePortas trate da compra e entrega dos dotes</span>
+                      <span>Quero que a BatePorta trate da compra e entrega dos dotes</span>
                     </label>
                   </div>
 
@@ -748,7 +748,7 @@ export const PackagesView: React.FC<PackagesViewProps> = ({
                     type="submit"
                     className="px-5 py-2 text-sm font-medium text-white bg-[#7C1D2E] hover:bg-[#5F1422] rounded-lg cursor-pointer"
                   >
-                    Enviar Solicitação à PatePortas
+                    Enviar Solicitação à BatePorta
                   </button>
                 </div>
               </form>

@@ -11,7 +11,7 @@ import {
   QuindaBasketIcon,
   SamakakaDiamondIcon,
 } from './AfricanMotifs';
-import { PatePortasLogo } from './PatePortasLogo';
+import { BatePortaLogo } from './PatePortasLogo';
 
 interface IntroNavigationProps {
   onOpenAuth: (mode: 'login' | 'register') => void;
@@ -43,7 +43,7 @@ export const DocumentacaoIntroView: React.FC<IntroNavigationProps> = ({
           <div className="max-w-2xl space-y-2.5">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#E8C574]">
               <ProtocolScrollIcon size={18} className="text-[#E8C574]" />
-              <span>Protocolo &amp; Documentação Oficial · PatePortas</span>
+              <span>Protocolo &amp; Documentação Oficial · BatePorta</span>
             </div>
             <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-white">
               Correspondência Familiar, Convites Oficiais e Cartões de Agradecimento
@@ -224,7 +224,7 @@ export const GestaoIntroView: React.FC<IntroNavigationProps> = ({
           <div className="max-w-2xl space-y-2.5">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#E8C574]">
               <ImbondeiroIcon size={18} className="text-[#E8C574]" />
-              <span>Gestão Cerimonial &amp; Patrimonial · PatePortas</span>
+              <span>Gestão Cerimonial &amp; Patrimonial · BatePorta</span>
             </div>
             <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-white">
               O Centro de Controlo das Listas, do Orçamento e dos Convidados
@@ -370,7 +370,7 @@ export const GestaoIntroView: React.FC<IntroNavigationProps> = ({
             Deseja acompanhamento profissional na gestão do seu processo?
           </p>
           <p className="text-xs text-[#66555A] mt-0.5">
-            A equipa PatePortas pode assumir integralmente a compra do dote e a coordenação
+            A equipa BatePorta pode assumir integralmente a compra do dote e a coordenação
             protocolar das cerimónias.
           </p>
         </div>
@@ -397,7 +397,7 @@ export const GestaoIntroView: React.FC<IntroNavigationProps> = ({
 };
 
 /**
- * Página institucional dedicada: Quem Somos — A Casa PatePortas
+ * Página institucional dedicada: Quem Somos — A Casa BatePorta
  */
 export const QuemSomosView: React.FC<IntroNavigationProps> = ({
   onOpenAuth,
@@ -410,14 +410,14 @@ export const QuemSomosView: React.FC<IntroNavigationProps> = ({
         <div className="p-6 sm:p-9 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           <div className="lg:col-span-8 space-y-3">
             <div className="inline-flex items-center gap-2.5 text-xs font-semibold text-[#E8C574]">
-              <PatePortasLogo size={26} inverted />
-              <span>Quem Somos · Instituição PatePortas Angola</span>
+              <BatePortaLogo size={26} inverted />
+              <span>Quem Somos · Instituição BatePorta Angola</span>
             </div>
             <h1 className="font-serif text-2xl sm:text-4xl font-semibold text-white leading-tight">
               Preservamos a solenidade das tradições angolanas com excelência na realização.
             </h1>
             <p className="text-sm text-white/80 leading-relaxed max-w-2xl">
-              A <strong className="text-white">PatePortas</strong> nasceu em Angola com o propósito
+              A <strong className="text-white">BatePorta</strong> nasceu em Angola com o propósito
               de dignificar e simplificar o percurso matrimonial tradicional e civil. Inspirados no
               gesto ancestral de bater às portas da família da noiva com respeito, unimos
               planeamento digital, documentação protocolar, fornecedores certificados e produção
@@ -496,7 +496,7 @@ export const QuemSomosView: React.FC<IntroNavigationProps> = ({
 
       <section className="bg-white border border-[#EAE1D5] rounded-xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="max-w-xl">
-          <p className="text-xs font-semibold text-[#C8942E]">Atendimento PatePortas Angola</p>
+          <p className="text-xs font-semibold text-[#C8942E]">Atendimento BatePorta Angola</p>
           <h2 className="font-serif text-xl font-semibold text-[#260A14] mt-1">
             Explore a nossa Boutique Oficial ou solicite um plano personalizado.
           </h2>

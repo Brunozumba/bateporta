@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Lock, X } from 'lucide-react';
 import { fetchAdminStatus, loginAdmin, setupAdminPassword } from '../services/api';
-import { PatePortasLogo } from './PatePortasLogo';
+import { BatePortaLogo } from './PatePortasLogo';
 
 interface AdminLoginModalProps {
   open: boolean;
@@ -16,6 +16,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
 }) => {
   const [statusLoading, setStatusLoading] = useState(true);
   const [configured, setConfigured] = useState(true);
+  const [setupDisabled, setSetupDisabled] = useState(false);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
@@ -24,12 +25,14 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
   useEffect(() => {
     if (!open) return;
     setError('');
+    setSetupDisabled(false);
     setPassword('');
     setConfirmPassword('');
     setStatusLoading(true);
     fetchAdminStatus()
       .then((res) => {
         setConfigured(res.configured);
+        setSetupDisabled(res.setupDisabledInProduction);
       })
       .catch(() => {
         setConfigured(true);
@@ -84,14 +87,14 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <PatePortasLogo size={40} inverted className="shrink-0" />
+            <BatePortaLogo size={40} inverted className="shrink-0" />
             <div>
-              <p className="text-xs font-medium text-[#7C1D2E]">Acesso Restrito · PatePortas</p>
+              <p className="text-xs font-medium text-[#7C1D2E]">Acesso Restrito · BatePorta</p>
               <h2
                 id="admin-login-title"
                 className="font-serif text-xl font-semibold text-[#141413]"
               >
-                {configured ? 'Painel de Administração' : 'Configurar Acesso Admin'}
+                {setupDisabled ? 'Acesso Admin por configurar' : configured ? 'Painel de Administração' : 'Configurar Acesso Admin'}
               </h2>
             </div>
           </div>
@@ -111,13 +114,19 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
           </p>
         ) : (
           <>
-            {!configured && (
+            {setupDisabled ? (
               <div className="p-3.5 rounded-lg bg-[#F9F9F8] border border-[#E5E3DD] text-xs text-[#5C5B57] leading-relaxed">
-                Primeiro acesso detetado. Defina a senha inicial de administrador para proteger o Painel Admin PatePortas.
+                O acesso administrativo ainda não foi configurado. O primeiro acesso público está bloqueado por segurança. Defina a variável secreta ADMIN_PASSCODE no projecto BatePorta da Vercel e volte a tentar.
               </div>
-            )}
+            ) : (
+              <>
+                {!configured && (
+                  <div className="p-3.5 rounded-lg bg-[#F9F9F8] border border-[#E5E3DD] text-xs text-[#5C5B57] leading-relaxed">
+                    Primeiro acesso detetado. Defina a senha inicial de administrador para proteger o Painel Admin BatePorta.
+                  </div>
+                )}
 
-            {error && (
+                {error && (
               <div className="p-3 rounded-lg bg-[#B91C1C]/8 border border-[#B91C1C]/20 text-xs text-[#B91C1C]">
                 {error}
               </div>
@@ -177,6 +186,8 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
                   : 'Definir Senha e Entrar'}
               </button>
             </form>
+              </>
+            )}
           </>
         )}
       </div>

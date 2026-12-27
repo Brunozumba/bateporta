@@ -155,7 +155,7 @@ export const StoreView: React.FC<StoreViewProps> = ({
           <div className="max-w-2xl">
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E8C574] mb-1">
               <QuindaBasketIcon size={16} className="text-[#E8C574]" />
-              <span>Boutique Oficial PatePortas · Entregas nas 18 Províncias</span>
+              <span>Boutique Oficial BatePorta · Entregas nas 18 Províncias</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight">
               Boutique de Alambamento e Casamento
@@ -426,6 +426,16 @@ export const StoreView: React.FC<StoreViewProps> = ({
                         <span>{formatDatePt(order.createdAt)}</span>
                         <span aria-hidden="true">·</span>
                         <span>{PAYMENT_METHOD_LABEL[order.paymentMethod]}</span>
+                        <span aria-hidden="true">·</span>
+                        <span>
+                          Pagamento: {order.paymentStatus === 'pago'
+                            ? 'Confirmado'
+                            : order.paymentStatus === 'falhado'
+                              ? 'Falhado'
+                              : order.paymentStatus === 'em_processamento'
+                                ? 'Em validação'
+                                : 'Pendente'}
+                        </span>
                       </div>
                       <p className="mt-1 text-sm text-[#5C5B57]">
                         Entrega em {order.deliveryAddress}, {order.deliveryProvince} — {order.customerName} ({order.customerPhone})

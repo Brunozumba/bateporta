@@ -98,6 +98,20 @@ export function loginUser(payload: { email: string; password: string }) {
   });
 }
 
+export function requestPasswordReset(email: string) {
+  return apiJson<{ message: string }>('/api/auth/password-reset/request', {
+    method: 'POST',
+    body: { email },
+  });
+}
+
+export function confirmPasswordReset(token: string, password: string) {
+  return apiJson<{ message: string }>('/api/auth/password-reset/confirm', {
+    method: 'POST',
+    body: { token, password },
+  });
+}
+
 export function saveUserWorkspace(token: string, workspace: AppState) {
   return apiJson<{ workspace: AppState }>('/api/user/workspace', {
     method: 'PUT',
@@ -208,7 +222,11 @@ export function deleteVendorIntermediary(token: string, relationId: string) {
 
 // Admin Auth
 export function fetchAdminStatus() {
-  return apiJson<{ configured: boolean; usingEnvSecret: boolean }>('/api/admin/status');
+  return apiJson<{
+    configured: boolean;
+    usingEnvSecret: boolean;
+    setupDisabledInProduction: boolean;
+  }>('/api/admin/status');
 }
 
 export function setupAdminPassword(password: string) {
@@ -268,6 +286,22 @@ export function updateAdminOrderStatus(
       method: 'PATCH',
       token: adminToken,
       body: { status },
+    }
+  );
+}
+
+export function updateAdminOrderPaymentStatus(
+  adminToken: string,
+  orderId: string,
+  paymentStatus: 'pendente' | 'em_processamento' | 'pago' | 'falhado',
+  paymentReference?: string
+) {
+  return apiJson<{ order: Order }>(
+    `/api/admin/orders/${encodeURIComponent(orderId)}/payment`,
+    {
+      method: 'PATCH',
+      token: adminToken,
+      body: { paymentStatus, paymentReference },
     }
   );
 }

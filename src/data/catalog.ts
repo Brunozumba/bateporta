@@ -1,4 +1,4 @@
-import { CatalogProduct } from '../types';
+import { CatalogProduct } from '../types.js';
 
 export const HERO_IMAGE_PATH = '/src/assets/images/hero_angolan_celebration_1797244814976.jpg';
 

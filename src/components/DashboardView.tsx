@@ -271,7 +271,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   src={HERO_IMAGE_PATH}
                   alt="Mesa cerimonial de Alambamento e Casamento em Angola com panos de Samakaka e flores brancas"
                   title="Cerimónia Tradicional e Casamento"
-                  subtitle="PatePortas · Angola"
+                  subtitle="BatePorta · Angola"
                   className="w-full h-full object-cover"
                 />
                 <div
@@ -313,7 +313,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   onClick={() => onNavigate('pacotes')}
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-[#9F1239] hover:bg-[#BE123C] rounded-full transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <span>Solicitar Pacote PatePortas</span>
+                  <span>Solicitar Pacote BatePorta</span>
                   <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
 

@@ -125,7 +125,7 @@ export const VendorHubView: React.FC<VendorHubViewProps> = ({
       setProdName('');
       setProdDesc('');
       setProdDiscount(0);
-      onNotify('Artigo publicado na Loja PatePortas com sucesso.');
+      onNotify('Artigo publicado na Loja BatePorta com sucesso.');
       loadHub();
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Erro ao publicar produto.');
@@ -217,7 +217,7 @@ export const VendorHubView: React.FC<VendorHubViewProps> = ({
               {user.storeName || `Loja ${user.name}`}
             </h1>
             <p className="mt-1 text-xs sm:text-sm text-white/80 max-w-2xl">
-              Publique bens e serviços na Boutique PatePortas, gira intermediários da sua loja, atue
+              Publique bens e serviços na Boutique BatePorta, gira intermediários da sua loja, atue
               como intermediário de outras lojas parceiras e efetue compras na loja quando desejar.
             </p>
           </div>
@@ -305,7 +305,7 @@ export const VendorHubView: React.FC<VendorHubViewProps> = ({
                     Publicar Bem ou Serviço na Loja
                   </h2>
                   <p className="text-xs text-[#66555A]">
-                    Fica imediatamente visível para todos os casais e vendedores no PatePortas.
+                    Fica imediatamente visível para todos os casais e vendedores no BatePorta.
                   </p>
                 </div>
 
@@ -436,7 +436,7 @@ export const VendorHubView: React.FC<VendorHubViewProps> = ({
                   className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 px-4 text-xs font-semibold text-white bg-[#9F1239] hover:bg-[#881337] rounded-full cursor-pointer"
                 >
                   <Plus className="w-4 h-4" />
-                  <span>Publicar na Boutique PatePortas</span>
+                  <span>Publicar na Boutique BatePorta</span>
                 </button>
               </form>
 
@@ -606,7 +606,7 @@ export const VendorHubView: React.FC<VendorHubViewProps> = ({
                     Ser Intermediário de Outras Lojas
                   </h2>
                   <p className="text-xs text-[#66555A]">
-                    Associe-se a outras lojas e fornecedores do PatePortas para intermediar vendas e
+                    Associe-se a outras lojas e fornecedores do BatePorta para intermediar vendas e
                     alargar a sua oferta aos casais.
                   </p>
                 </div>
@@ -719,6 +719,15 @@ export const VendorHubView: React.FC<VendorHubViewProps> = ({
                         </p>
                         <p className="text-xs text-[#66555A]">
                           {ord.items.map((i) => `${i.quantity}x ${i.name}`).join(' · ')}
+                        </p>
+                        <p className="mt-1 text-[11px] text-[#66555A]">
+                          Pagamento: {ord.paymentStatus === 'pago'
+                            ? 'Confirmado'
+                            : ord.paymentStatus === 'falhado'
+                              ? 'Falhado'
+                              : ord.paymentStatus === 'em_processamento'
+                                ? 'Em validação'
+                                : 'Pendente'}
                         </p>
                       </div>
                       <span className="font-mono text-sm font-semibold text-[#166534] tabular-nums">
