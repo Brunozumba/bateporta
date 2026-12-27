@@ -1,7 +1,7 @@
 import { httpServerHandler } from 'cloudflare:node';
 import { createServer } from 'node:http';
 
-interface Env {
+interface Env extends Record<string, unknown> {
   ASSETS: { fetch(request: Request): Promise<Response> };
   DATABASE_URL: string;
   SESSION_SECRET: string;
@@ -63,7 +63,7 @@ async function getApiHandler(bindings: Env): Promise<NodeHttpWorkerHandler> {
 }
 
 export default {
-  async fetch(request: Request, bindings: Env, ctx: ExecutionContext): Promise<Response> {
+  async fetch(request: Request, bindings: Env, ctx: WorkerExecutionContext): Promise<Response> {
     const pathname = new URL(request.url).pathname;
     if (pathname === '/api' || pathname.startsWith('/api/')) {
       try {
