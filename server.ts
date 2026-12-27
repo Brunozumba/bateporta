@@ -6,6 +6,8 @@ import { createServer as createViteServer } from 'vite';
 import {
   AuthTokenPayload,
   cloneInitialWorkspace,
+  createDefaultDb,
+  setCachedDb,
   getAllOrdersWithOwner,
   getAllRequestsWithOwner,
   getDb,
@@ -38,6 +40,7 @@ import type {
   VendorStoreDirectoryItem,
 } from './src/types';
 import { getDeliveryFeeKz } from './src/utils/format';
+import { initializePostgresStore, withDatabaseRequest } from './server/postgres-store';
 
 interface AuthenticatedRequest extends Request {
   auth?: AuthTokenPayload;
@@ -243,9 +246,15 @@ function buildPartnerStoresDirectory(): VendorStoreDirectoryItem[] {
 }
 
 async function startServer() {
+  if (process.env.DATABASE_URL) {
+    const database = await initializePostgresStore(createDefaultDb());
+    setCachedDb(database);
+  }
+
   const app = express();
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
+  app.use(withDatabaseRequest);
 
   // =========================================================================
   // PUBLIC CATALOG, PACKAGES & DYNAMIC PROMOTIONS
