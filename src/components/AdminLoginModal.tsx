@@ -25,6 +25,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
   useEffect(() => {
     if (!open) return;
     setError('');
+    setSetupDisabled(false);
     setPassword('');
     setConfirmPassword('');
     setStatusLoading(true);
