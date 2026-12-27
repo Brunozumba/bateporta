@@ -17,7 +17,7 @@ import {
   verifyPassword,
   verifyPlainSecretConstantTime,
   verifyToken,
-} from './server/store';
+} from './server/store.js';
 import type {
   AppState,
   BudgetItem,
@@ -38,15 +38,15 @@ import type {
   ServicePackage,
   UserAccountType,
   VendorStoreDirectoryItem,
-} from './src/types';
-import { getDeliveryFeeKz } from './src/utils/format';
+} from './src/types.js';
+import { getDeliveryFeeKz } from './src/utils/format.js';
 import {
   consumeAuthAttempt,
   consumePasswordResetToken,
   createPasswordResetToken,
   initializePostgresStore,
   withDatabaseRequest,
-} from './server/postgres-store';
+} from './server/postgres-store.js';
 
 interface AuthenticatedRequest extends Request {
   auth?: AuthTokenPayload;
