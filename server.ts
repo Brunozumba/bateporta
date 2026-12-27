@@ -1042,6 +1042,7 @@ async function startServer() {
     res.json({
       configured: hasEnvPasscode || hasClaimedHash,
       usingEnvSecret: hasEnvPasscode,
+      setupDisabledInProduction: IS_PROD && !hasEnvPasscode && !hasClaimedHash,
     });
   });
 
