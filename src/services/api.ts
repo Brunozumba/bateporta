@@ -222,7 +222,11 @@ export function deleteVendorIntermediary(token: string, relationId: string) {
 
 // Admin Auth
 export function fetchAdminStatus() {
-  return apiJson<{ configured: boolean; usingEnvSecret: boolean }>('/api/admin/status');
+  return apiJson<{
+    configured: boolean;
+    usingEnvSecret: boolean;
+    setupDisabledInProduction: boolean;
+  }>('/api/admin/status');
 }
 
 export function setupAdminPassword(password: string) {
