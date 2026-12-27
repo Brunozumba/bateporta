@@ -133,7 +133,7 @@ function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFuncti
   const token = extractBearer(req);
   const payload = token ? verifyToken(token) : null;
   if (!payload || payload.role !== 'admin') {
-    res.status(403).json({ error: 'Acesso restrito ao administrador PatePortas.' });
+    res.status(403).json({ error: 'Acesso restrito ao administrador BatePorta.' });
     return;
   }
   req.auth = payload;
@@ -230,7 +230,7 @@ function buildPartnerStoresDirectory(): VendorStoreDirectoryItem[] {
         map.set(slug, {
           vendorId: slug,
           storeName: p.vendor,
-          ownerName: 'Parceiro Certificado PatePortas',
+          ownerName: 'Parceiro Certificado BatePorta',
           province: p.province,
           category: p.category,
           productsCount: 1,
@@ -395,7 +395,7 @@ async function startServer() {
     }
 
     if (user.status === 'suspenso') {
-      res.status(403).json({ error: 'A sua conta está suspensa. Contacte o suporte PatePortas.' });
+      res.status(403).json({ error: 'A sua conta está suspensa. Contacte o suporte BatePorta.' });
       return;
     }
 
@@ -618,7 +618,7 @@ async function startServer() {
       phase: primaryPhase,
       category: 'Compras na Loja',
       title: `Encomenda #${orderId} (${snapshots.length} ${snapshots.length === 1 ? 'artigo' : 'artigos'})`,
-      vendor: 'Loja PatePortas',
+      vendor: 'Loja BatePorta',
       plannedKz: totalKz,
       paidKz: paidImmediately ? totalKz : 0,
       dueDate: todayIso,
@@ -670,7 +670,7 @@ async function startServer() {
       id: `PP-SOL-${Math.floor(2050 + Math.random() * 7900)}`,
       createdAt: new Date().toISOString().slice(0, 10),
       packageId: sanitizeStr(req.body?.packageId, 80) || 'custom',
-      packageName: sanitizeStr(req.body?.packageName, 160) || 'Plano Personalizado PatePortas',
+      packageName: sanitizeStr(req.body?.packageName, 160) || 'Plano Personalizado BatePorta',
       isCustomPlan: Boolean(req.body?.isCustomPlan),
       ceremonies:
         Array.isArray(req.body?.ceremonies) && req.body.ceremonies.length > 0
@@ -766,7 +766,7 @@ async function startServer() {
       unit: sanitizeStr(req.body?.unit, 60) || 'Unidade',
       description:
         sanitizeStr(req.body?.description, 600) ||
-        `Bem ou serviço comercializado por ${user.storeName || user.name} na Loja PatePortas.`,
+        `Bem ou serviço comercializado por ${user.storeName || user.name} na Loja BatePorta.`,
       image: sanitizeImagePath(req.body?.image),
       editorialTag: discountPercent > 0 ? `-${discountPercent}% Promo` : 'Vendedor Verificado',
       variants:
@@ -778,7 +778,7 @@ async function startServer() {
       highlights:
         Array.isArray(req.body?.highlights) && req.body.highlights.length > 0
           ? req.body.highlights.slice(0, 5).map((h: unknown) => sanitizeStr(h, 140)).filter(Boolean)
-          : [`Fornecedor: ${user.storeName || user.name}`, 'Venda certificada no PatePortas'],
+          : [`Fornecedor: ${user.storeName || user.name}`, 'Venda certificada no BatePorta'],
     };
 
     db.catalog.unshift(product);
@@ -962,10 +962,10 @@ async function startServer() {
     db.adminPasswordHash = hashPassword(password);
     persistDb();
 
-    const token = signToken({ sub: 'admin', role: 'admin', name: 'Administrador PatePortas' }, 12);
+    const token = signToken({ sub: 'admin', role: 'admin', name: 'Administrador BatePorta' }, 12);
     res.status(201).json({
       token,
-      admin: { name: 'Administrador PatePortas' },
+      admin: { name: 'Administrador BatePorta' },
     });
   });
 
@@ -996,10 +996,10 @@ async function startServer() {
       return;
     }
 
-    const token = signToken({ sub: 'admin', role: 'admin', name: 'Administrador PatePortas' }, 12);
+    const token = signToken({ sub: 'admin', role: 'admin', name: 'Administrador BatePorta' }, 12);
     res.json({
       token,
-      admin: { name: 'Administrador PatePortas' },
+      admin: { name: 'Administrador BatePorta' },
     });
   });
 
@@ -1184,7 +1184,7 @@ async function startServer() {
       priceKz,
       discountPercent: discountPercent > 0 ? discountPercent : undefined,
       unit: sanitizeStr(req.body?.unit, 60) || 'Unidade',
-      description: sanitizeStr(req.body?.description, 600) || 'Produto oficial PatePortas.',
+      description: sanitizeStr(req.body?.description, 600) || 'Produto oficial BatePorta.',
       image: sanitizeImagePath(req.body?.image),
       editorialTag: sanitizeStr(req.body?.editorialTag, 40) || 'Em Stock',
       variants:
@@ -1196,7 +1196,7 @@ async function startServer() {
       highlights:
         Array.isArray(req.body?.highlights) && req.body.highlights.length > 0
           ? req.body.highlights.map((h: unknown) => sanitizeStr(h, 140)).filter(Boolean)
-          : ['Verificado pela equipa PatePortas em Angola'],
+          : ['Verificado pela equipa BatePorta em Angola'],
     };
 
     db.catalog.unshift(product);
@@ -1257,7 +1257,7 @@ async function startServer() {
     const pkg: ServicePackage = {
       id: `pkg-${Date.now().toString(36)}`,
       name,
-      subtitle: sanitizeStr(req.body?.subtitle, 180) || 'Pacote oficial PatePortas',
+      subtitle: sanitizeStr(req.body?.subtitle, 180) || 'Pacote oficial BatePorta',
       ceremonies:
         Array.isArray(req.body?.ceremonies) && req.body.ceremonies.length > 0
           ? req.body.ceremonies
@@ -1270,7 +1270,7 @@ async function startServer() {
       features:
         Array.isArray(req.body?.features) && req.body.features.length > 0
           ? req.body.features.map((f: unknown) => sanitizeStr(f, 180)).filter(Boolean)
-          : ['Coordenação integral pela equipa PatePortas'],
+          : ['Coordenação integral pela equipa BatePorta'],
     };
 
     db.packages.unshift(pkg);
@@ -1323,7 +1323,7 @@ async function startServer() {
     }
     const slide: HeroSlide = {
       id: `slide-${Date.now().toString(36)}`,
-      badge: sanitizeStr(req.body?.badge, 120) || 'Destaque PatePortas Angola',
+      badge: sanitizeStr(req.body?.badge, 120) || 'Destaque BatePorta Angola',
       headline,
       highlightText: sanitizeStr(req.body?.highlightText, 120) || 'com excelência e tradição.',
       subtitle: sanitizeStr(req.body?.subtitle, 320) || 'Organize cada etapa do seu matrimónio em Angola.',
@@ -1372,7 +1372,7 @@ async function startServer() {
     const campaign: PromoCampaign = {
       id: `camp-${Date.now().toString(36)}`,
       title,
-      description: sanitizeStr(req.body?.description, 320) || 'Campanha oficial PatePortas.',
+      description: sanitizeStr(req.body?.description, 320) || 'Campanha oficial BatePorta.',
       ribbonText: sanitizeStr(req.body?.ribbonText, 180) || title,
       discountLabel: sanitizeStr(req.body?.discountLabel, 50) || 'Campanha Ativa',
       targetSection: sanitizeNavSection(req.body?.targetSection, 'loja'),
@@ -1417,7 +1417,7 @@ async function startServer() {
     const discount: DiscountCoupon = {
       id: `disc-${Date.now().toString(36)}`,
       code,
-      description: sanitizeStr(req.body?.description, 200) || `Desconto de ${discountPercent}% PatePortas`,
+      description: sanitizeStr(req.body?.description, 200) || `Desconto de ${discountPercent}% BatePorta`,
       discountPercent,
       minOrderKz: Math.max(0, Math.floor(Number(req.body?.minOrderKz) || 0)),
       expiresAt: sanitizeStr(req.body?.expiresAt, 20) || '2027-12-31',
@@ -1512,11 +1512,11 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`PatePortas server listening on http://0.0.0.0:${PORT}`);
+    console.log(`BatePorta server listening on http://0.0.0.0:${PORT}`);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Failed to start PatePortas server:', err);
+  console.error('Failed to start BatePorta server:', err);
   process.exit(1);
 });
