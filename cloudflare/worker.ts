@@ -1,68 +1,84 @@
+import { httpServerHandler } from 'cloudflare:node';
+import { createServer } from 'node:http';
+import { env } from 'cloudflare:workers';
+
 interface Env {
-  ASSETS: {
-    fetch(request: Request): Promise<Response>;
-  };
-  API_ORIGIN: string;
-  VERCEL_AUTOMATION_BYPASS_SECRET?: string;
+  ASSETS: { fetch(request: Request): Promise<Response> };
+  DATABASE_URL: string;
+  SESSION_SECRET: string;
+  ADMIN_PASSCODE?: string;
+  APP_URL?: string;
+  RESEND_API_KEY?: string;
+  RESEND_FROM_EMAIL?: string;
+  GEMINI_API_KEY?: string;
 }
 
-function jsonError(message: string, status: number): Response {
-  return new Response(JSON.stringify({ error: message }), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
-  });
+interface NodeHttpWorkerHandler {
+  fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response>;
+}
+
+let apiHandlerPromise: Promise<NodeHttpWorkerHandler> | undefined;
+
+function configureRuntime(bindings: Env): void {
+  const required: Array<keyof Env> = ['DATABASE_URL', 'SESSION_SECRET'];
+  for (const key of required) {
+    const value = bindings[key];
+    if (typeof value !== 'string' || !value.trim()) {
+      throw new Error(`Cloudflare secret/variable ${key} is required.`);
+    }
+  }
+
+  // The application uses process.env in both Node.js providers. Copy Cloudflare
+  // bindings before importing the app because its security configuration is
+  // intentionally validated during module initialization.
+  process.env.NODE_ENV = 'production';
+  process.env.DATABASE_URL = bindings.DATABASE_URL;
+  process.env.SESSION_SECRET = bindings.SESSION_SECRET;
+  process.env.ADMIN_PASSCODE = bindings.ADMIN_PASSCODE || '';
+  process.env.APP_URL = bindings.APP_URL || '';
+  process.env.RESEND_API_KEY = bindings.RESEND_API_KEY || '';
+  process.env.RESEND_FROM_EMAIL = bindings.RESEND_FROM_EMAIL || '';
+  process.env.GEMINI_API_KEY = bindings.GEMINI_API_KEY || '';
+}
+
+async function getApiHandler(bindings: Env): Promise<NodeHttpWorkerHandler> {
+  if (!apiHandlerPromise) {
+    apiHandlerPromise = (async () => {
+      configureRuntime(bindings);
+      const { createApp } = await import('../server/app.js');
+      const app = await createApp();
+      const server = createServer(app);
+      server.listen(8787);
+      return httpServerHandler(server) as NodeHttpWorkerHandler;
+    })().catch((error) => {
+      apiHandlerPromise = undefined;
+      throw error;
+    });
+  }
+  return apiHandlerPromise;
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    const incoming = new URL(request.url);
-
-    // The Express API remains hosted on Vercel; Cloudflare proxies API calls
-    // without exposing the Vercel protection-bypass secret to the browser.
-    if (incoming.pathname === "/api" || incoming.pathname.startsWith("/api/")) {
-      if (!env.API_ORIGIN) {
-        return jsonError("API_ORIGIN is not configured.", 503);
-      }
-
-      let upstream: URL;
+  async fetch(request: Request, bindings: Env, ctx: ExecutionContext): Promise<Response> {
+    const pathname = new URL(request.url).pathname;
+    if (pathname === '/api' || pathname.startsWith('/api/')) {
       try {
-        upstream = new URL(env.API_ORIGIN);
-      } catch {
-        return jsonError("API_ORIGIN is invalid.", 503);
-      }
-
-      if (upstream.protocol !== "https:") {
-        return jsonError("API_ORIGIN must use HTTPS.", 503);
-      }
-
-      upstream.pathname = `${upstream.pathname.replace(/\/$/, "")}${incoming.pathname}`;
-      upstream.search = incoming.search;
-
-      const headers = new Headers(request.headers);
-      headers.delete("host");
-      headers.set("x-forwarded-host", incoming.host);
-      headers.set("x-forwarded-proto", incoming.protocol.slice(0, -1));
-      if (env.VERCEL_AUTOMATION_BYPASS_SECRET) {
-        headers.set("x-vercel-protection-bypass", env.VERCEL_AUTOMATION_BYPASS_SECRET);
-      }
-
-      const init: RequestInit = {
-        method: request.method,
-        headers,
-        redirect: "manual",
-      };
-      if (request.method !== "GET" && request.method !== "HEAD") {
-        init.body = request.body;
-      }
-
-      try {
-        return await fetch(new Request(upstream.toString(), init));
+        const handler = await getApiHandler(bindings);
+        return handler.fetch(request, bindings, ctx);
       } catch (error) {
-        console.error("BatePorta API upstream request failed:", error);
-        return jsonError("API upstream is temporarily unavailable.", 502);
+        console.error('BatePorta Cloudflare API initialization failed:', error);
+        return new Response(JSON.stringify({
+          error: 'O serviço está temporariamente indisponível.',
+        }), {
+          status: 503,
+          headers: {
+            'content-type': 'application/json; charset=utf-8',
+            'cache-control': 'no-store',
+          },
+        });
       }
     }
 
-    return env.ASSETS.fetch(request);
+    return bindings.ASSETS.fetch(request);
   },
 };
