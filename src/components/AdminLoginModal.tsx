@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Lock, X } from 'lucide-react';
 import { fetchAdminStatus, loginAdmin, setupAdminPassword } from '../services/api';
-import { PatePortasLogo } from './PatePortasLogo';
+import { BatePortaLogo } from './BatePortaLogo';
 
 interface AdminLoginModalProps {
   open: boolean;
@@ -84,9 +84,9 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <PatePortasLogo size={40} inverted className="shrink-0" />
+            <BatePortaLogo size={40} inverted className="shrink-0" />
             <div>
-              <p className="text-xs font-medium text-[#7C1D2E]">Acesso Restrito · PatePortas</p>
+              <p className="text-xs font-medium text-[#7C1D2E]">Acesso Restrito · BatePorta</p>
               <h2
                 id="admin-login-title"
                 className="font-serif text-xl font-semibold text-[#141413]"
@@ -113,7 +113,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
           <>
             {!configured && (
               <div className="p-3.5 rounded-lg bg-[#F9F9F8] border border-[#E5E3DD] text-xs text-[#5C5B57] leading-relaxed">
-                Primeiro acesso detetado. Defina a senha inicial de administrador para proteger o Painel Admin PatePortas.
+                Primeiro acesso detetado. Defina a senha inicial de administrador para proteger o Painel Admin BatePorta.
               </div>
             )}
 
