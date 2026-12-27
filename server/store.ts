@@ -59,6 +59,11 @@ if (process.env.NODE_ENV === 'production' && configuredSessionSecret.length < 32
   );
 }
 
+const configuredAdminPasscode = process.env.ADMIN_PASSCODE?.trim() || '';
+if (process.env.NODE_ENV === 'production' && configuredAdminPasscode.length > 0 && configuredAdminPasscode.length < 16) {
+  throw new Error('ADMIN_PASSCODE deve ter pelo menos 16 caracteres em produção.');
+}
+
 const SESSION_SECRET =
   configuredSessionSecret.length >= 16
     ? configuredSessionSecret
