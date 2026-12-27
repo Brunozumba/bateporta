@@ -277,6 +277,14 @@ async function startServer() {
   app.use(express.json({ limit: '1mb' }));
   app.use(withDatabaseRequest);
 
+  app.get('/api/health', (_req, res) => {
+    res.json({
+      status: 'ok',
+      database: process.env.DATABASE_URL ? 'connected' : 'local-development',
+      application: 'BatePorta',
+    });
+  });
+
   // =========================================================================
   // PUBLIC CATALOG, PACKAGES & DYNAMIC PROMOTIONS
   // =========================================================================
