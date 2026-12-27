@@ -272,6 +272,22 @@ export function updateAdminOrderStatus(
   );
 }
 
+export function updateAdminOrderPaymentStatus(
+  adminToken: string,
+  orderId: string,
+  paymentStatus: 'pendente' | 'em_processamento' | 'pago' | 'falhado',
+  paymentReference?: string
+) {
+  return apiJson<{ order: Order }>(
+    `/api/admin/orders/${encodeURIComponent(orderId)}/payment`,
+    {
+      method: 'PATCH',
+      token: adminToken,
+      body: { paymentStatus, paymentReference },
+    }
+  );
+}
+
 export function updateAdminRequest(
   adminToken: string,
   requestId: string,
