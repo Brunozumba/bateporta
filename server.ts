@@ -934,6 +934,15 @@ async function startServer() {
   });
 
   app.post('/api/admin/setup', rateLimitAuth, (req, res) => {
+    if (IS_PROD) {
+      res.status(503).json({
+        error:
+          'A configuração inicial do administrador está desactivada em produção. ' +
+          'Defina ADMIN_PASSCODE nas variáveis de ambiente antes de activar o acesso administrativo.',
+      });
+      return;
+    }
+
     const db = getDb();
     if (getEnvAdminPasscode().length > 0 || db.adminPasswordHash) {
       res.status(403).json({
