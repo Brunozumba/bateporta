@@ -224,17 +224,17 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         name: prodName.trim(),
         category: prodCategory,
         phase: prodPhase,
-        vendor: prodVendor.trim() || 'PatePortas',
+        vendor: prodVendor.trim() || 'BatePorta',
         province: prodProvince,
         priceKz: Number(prodPrice) || 100000,
         unit: prodUnit.trim() || 'Unidade',
-        description: prodDesc.trim() || 'Artigo oficial PatePortas.',
+        description: prodDesc.trim() || 'Artigo oficial BatePorta.',
       });
       onCatalogChanged(res.catalog);
       setShowNewProduct(false);
       setProdName('');
       setProdDesc('');
-      onNotify('Novo produto publicado na Loja PatePortas.');
+      onNotify('Novo produto publicado na Loja BatePorta.');
       loadData();
     } catch (err) {
       onNotify(err instanceof Error ? err.message : 'Erro ao criar produto.');
@@ -287,12 +287,12 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     try {
       const res = await createAdminPackage(adminToken, {
         name: pkgName.trim(),
-        subtitle: pkgSubtitle.trim() || 'Pacote personalizado PatePortas',
+        subtitle: pkgSubtitle.trim() || 'Pacote personalizado BatePorta',
         startingPriceKz: Number(pkgPrice) || 1000000,
         guestCapacity: pkgCapacity.trim() || 'Até 150 convidados',
         ceremonies: pkgCeremonies.length > 0 ? pkgCeremonies : ['alambamento'],
         includesDowryProcurement: true,
-        features: features.length > 0 ? features : ['Acompanhamento completo PatePortas'],
+        features: features.length > 0 ? features : ['Acompanhamento completo BatePorta'],
       });
       onPackagesChanged(res.packages);
       setShowNewPackage(false);
@@ -337,7 +337,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
       <aside className="w-full lg:w-[252px] bg-[#141413] text-white flex flex-col shrink-0">
         <div className="h-16 px-6 flex items-center justify-between border-b border-white/10">
           <span className="font-serif text-lg font-semibold tracking-tight whitespace-nowrap">
-            PatePortas Admin
+            BatePorta Admin
           </span>
         </div>
 
@@ -387,7 +387,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         {/* Top Breadcrumb Bar */}
         <header className="h-16 bg-white border-b border-[#E5E3DD] px-4 sm:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-2 text-xs sm:text-sm text-[#5C5B57] truncate">
-            <span>PatePortas</span>
+            <span>BatePorta</span>
             <span aria-hidden="true">/</span>
             <span>Administração</span>
             <span aria-hidden="true">/</span>
@@ -438,7 +438,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                 <div className="space-y-8">
                   <div>
                     <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#141413]">
-                      Centro de Operações PatePortas
+                      Centro de Operações BatePorta
                     </h1>
                     <p className="mt-1 text-sm text-[#5C5B57]">
                       Controlo central de casais registados, encomendas em Kwanzas, pedidos de pacotes personalizados e catálogo.
@@ -631,7 +631,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               </span>
                             </div>
                             <div>
-                              <span className="text-[#5C5B57]">Proposta PatePortas:</span>{' '}
+                              <span className="text-[#5C5B57]">Proposta BatePorta:</span>{' '}
                               <span className="font-mono font-semibold text-[#166534] tabular-nums">
                                 {req.adminProposalKz ? formatKz(req.adminProposalKz) : 'Por enviar'}
                               </span>
@@ -762,7 +762,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                       <h1 className="font-serif text-2xl font-semibold text-[#141413]">
-                        Catálogo da Loja PatePortas ({data.catalog.length})
+                        Catálogo da Loja BatePorta ({data.catalog.length})
                       </h1>
                       <p className="mt-1 text-sm text-[#5C5B57]">
                         Adicione novos artigos, ajuste preços em Kwanzas ou gira a disponibilidade de stock.
@@ -854,7 +854,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                       <h1 className="font-serif text-2xl font-semibold text-[#141413]">
-                        Pacotes Oficiais PatePortas ({data.packages.length})
+                        Pacotes Oficiais BatePorta ({data.packages.length})
                       </h1>
                       <p className="mt-1 text-sm text-[#5C5B57]">
                         Edite os preços base ou crie novos pacotes chave-na-mão apresentados aos clientes.
@@ -1084,7 +1084,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
               </div>
               <div>
                 <label className="block text-xs font-medium text-[#141413] mb-1">
-                  Valor Proposto PatePortas (Kz)
+                  Valor Proposto BatePorta (Kz)
                 </label>
                 <input
                   type="number"
@@ -1286,7 +1286,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
           >
             <div className="flex items-center justify-between">
               <h2 className="font-serif text-xl font-semibold text-[#141413]">
-                Novo Pacote PatePortas
+                Novo Pacote BatePorta
               </h2>
               <button
                 type="button"
