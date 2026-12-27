@@ -150,12 +150,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             <h2 className="font-serif text-xl font-semibold text-[#141413]">
               {step === 'cart' && 'Cesto de Compras'}
               {step === 'checkout' && 'Finalizar Encomenda'}
-              {step === 'confirmed' && 'Encomenda Confirmada'}
+              {step === 'confirmed' && 'Encomenda Registada'}
             </h2>
             <p className="text-xs text-[#5C5B57] mt-0.5">
               {step === 'cart' && 'Entrega grátis em Luanda acima de 500.000 Kz'}
-              {step === 'checkout' && 'Pagamento seguro em Kwanzas (AOA)'}
-              {step === 'confirmed' && 'Registada automaticamente no seu Orçamento'}
+              {step === 'checkout' && 'Seleccione o método de pagamento'}
+              {step === 'confirmed' && 'Aguarda validação do pagamento'}
             </p>
           </div>
           <button
@@ -175,10 +175,10 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <div className="p-5 rounded-xl bg-[#166534]/5 border border-[#166534]/20">
                 <div className="flex items-center gap-2 text-[#166534] text-sm font-semibold">
                   <Check className="w-4 h-4" aria-hidden="true" />
-                  <span>Encomenda #{confirmedOrder.id} Confirmada — Em Preparação</span>
+                  <span>Encomenda #{confirmedOrder.id} registada — pagamento pendente</span>
                 </div>
                 <p className="mt-2 text-xs text-[#5C5B57] leading-relaxed">
-                  Os artigos foram adicionados automaticamente ao seu Orçamento em Kwanzas e os itens vinculados da Lista do Alambamento foram atualizados para Comprado.
+                  A encomenda foi registada, mas o pagamento ainda não foi confirmado. Não considere os artigos pagos nem adquiridos até a equipa validar o recebimento.
                 </p>
               </div>
 
@@ -198,7 +198,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   </span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-[#5C5B57]">Pagamento</span>
+                  <span className="text-[#5C5B57]">Método de pagamento</span>
                   <span className="text-[#141413]">
                     {PAYMENT_METHOD_LABEL[confirmedOrder.paymentMethod]}
                   </span>
