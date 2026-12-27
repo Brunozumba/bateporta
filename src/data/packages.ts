@@ -1,4 +1,4 @@
-import { ServicePackage } from '../types';
+import { ServicePackage } from '../types.js';
 
 export const BATEPORTA_PACKAGES: ServicePackage[] = [
   {
