@@ -304,7 +304,7 @@ function buildPartnerStoresDirectory(): VendorStoreDirectoryItem[] {
   return Array.from(map.values());
 }
 
-async function startServer() {
+export async function createApp() {
   if (IS_PROD && !process.env.DATABASE_URL) {
     throw new Error('DATABASE_URL é obrigatório em produção. O armazenamento local não é suportado.');
   }
@@ -1689,12 +1689,18 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`BatePorta server listening on http://0.0.0.0:${PORT}`);
-  });
+  return app;
 }
 
-startServer().catch((err) => {
-  console.error('Failed to start BatePorta server:', err);
-  process.exit(1);
-});
+if (process.env.VERCEL !== '1') {
+  createApp()
+    .then((app) => {
+      app.listen(PORT, '0.0.0.0', () => {
+        console.log(`BatePorta server listening on http://0.0.0.0:${PORT}`);
+      });
+    })
+    .catch((err) => {
+      console.error('Failed to start BatePorta server:', err);
+      process.exit(1);
+    });
+}
