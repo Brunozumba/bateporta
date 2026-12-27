@@ -104,6 +104,8 @@ export interface CartItem {
   linkedAlambamentoItemId?: string;
 }
 
+export type PaymentStatus = 'pendente' | 'em_processamento' | 'pago' | 'falhado';
+
 export type PaymentMethod =
   | 'multicaixa_express'
   | 'referencia_bancaria'
@@ -133,6 +135,7 @@ export interface Order {
   customerName: string;
   customerPhone: string;
   paymentMethod: PaymentMethod;
+  paymentStatus?: PaymentStatus;
   paymentReference?: string;
   status: 'confirmado' | 'em_preparacao' | 'entregue';
   notes?: string;
