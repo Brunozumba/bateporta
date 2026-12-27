@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { Store, Users, X } from 'lucide-react';
 import { AppState, AuthUser, ProductCategory, UserAccountType } from '../types';
-import { loginUser, registerUser } from '../services/api';
+import {
+  confirmPasswordReset,
+  loginUser,
+  registerUser,
+  requestPasswordReset,
+} from '../services/api';
 import { ANGOLA_PROVINCES } from '../utils/format';
 
 interface AuthModalProps {
@@ -25,7 +30,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onClose,
   onAuthenticated,
 }) => {
-  const [mode, setMode] = useState<'login' | 'register'>(initialMode);
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot' | 'reset'>(initialMode);
   const [accountType, setAccountType] = useState<UserAccountType>('cliente');
   const [name, setName] = useState('');
   const [storeName, setStoreName] = useState('');
@@ -35,13 +40,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [province, setProvince] = useState('Luanda');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [resetToken, setResetToken] = useState('');
   const [loading, setLoading] = useState(false);
 
   React.useEffect(() => {
     if (open) {
       setMode(initialMode);
       setError('');
+      setNotice('');
       setPassword('');
+      setResetToken('');
     }
   }, [open, initialMode]);
 
@@ -52,6 +61,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     setError('');
     setLoading(true);
     try {
+      if (mode === 'forgot') {
+        const res = await requestPasswordReset(email.trim());
+        setNotice(res.message);
+        setMode('reset');
+        return;
+      }
+      if (mode === 'reset') {
+        const res = await confirmPasswordReset(resetToken.trim(), password);
+        setNotice(res.message);
+        setMode('login');
+        setPassword('');
+        setResetToken('');
+        return;
+      }
       if (mode === 'login') {
         const res = await loginUser({ email: email.trim(), password });
         onAuthenticated(res);
@@ -92,7 +115,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           <div>
             <p className="text-xs font-semibold text-[#9F1239]">Conta BatePorta Angola</p>
             <h2 id="auth-modal-title" className="mt-0.5 font-serif text-2xl font-semibold text-[#260A14]">
-              {mode === 'login' ? 'Entrar no Seu Painel' : 'Criar Conta BatePorta'}
+              {mode === 'login' ? 'Entrar no Seu Painel' : mode === 'register' ? 'Criar Conta BatePorta' : mode === 'forgot' ? 'Recuperar Palavra-passe' : 'Definir Nova Palavra-passe'}
             </h2>
           </div>
           <button
@@ -106,40 +129,41 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </div>
 
         {/* Mode Switcher */}
-        <div className="grid grid-cols-2 p-1 bg-[#F6F0E6] rounded-xl">
+        {mode === 'login' || mode === 'register' ? (
+          <div className="grid grid-cols-2 p-1 bg-[#F6F0E6] rounded-xl">
+            <button
+              type="button"
+              onClick={() => { setMode('login'); setError(''); setNotice(''); }}
+              className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${mode === 'login' ? 'bg-white text-[#260A14] shadow-xs' : 'text-[#66555A] hover:text-[#260A14]'}`}
+            >
+              Entrar
+            </button>
+            <button
+              type="button"
+              onClick={() => { setMode('register'); setError(''); setNotice(''); }}
+              className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${mode === 'register' ? 'bg-white text-[#260A14] shadow-xs' : 'text-[#66555A] hover:text-[#260A14]'}`}
+            >
+              Criar Conta
+            </button>
+          </div>
+        ) : (
           <button
             type="button"
-            onClick={() => {
-              setMode('login');
-              setError('');
-            }}
-            className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-              mode === 'login'
-                ? 'bg-white text-[#260A14] shadow-xs'
-                : 'text-[#66555A] hover:text-[#260A14]'
-            }`}
+            onClick={() => { setMode('login'); setError(''); setNotice(''); }}
+            className="text-xs font-semibold text-[#9F1239] hover:underline"
           >
-            Entrar
+            Voltar ao início de sessão
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('register');
-              setError('');
-            }}
-            className={`py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer ${
-              mode === 'register'
-                ? 'bg-white text-[#260A14] shadow-xs'
-                : 'text-[#66555A] hover:text-[#260A14]'
-            }`}
-          >
-            Criar Conta
-          </button>
-        </div>
+        )}
 
         {error && (
           <div className="p-3 rounded-lg bg-[#B91C1C]/8 border border-[#B91C1C]/20 text-xs text-[#B91C1C]">
             {error}
+          </div>
+        )}
+        {notice && (
+          <div className="p-3 rounded-lg bg-[#166534]/5 border border-[#166534]/20 text-xs text-[#166534]">
+            {notice}
           </div>
         )}
 
@@ -289,19 +313,45 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-[#260A14] mb-1">Palavra-passe</label>
-            <input
-              type="password"
-              required
-              minLength={8}
-              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Mínimo 8 caracteres"
-              className="w-full px-3.5 py-2 text-sm border border-[#EAE1D5] rounded-lg focus:outline-none focus:border-[#9F1239]"
-            />
-          </div>
+          {mode === 'reset' && (
+            <div>
+              <label className="block text-xs font-medium text-[#260A14] mb-1">Código recebido por e-mail</label>
+              <input
+                type="text"
+                required
+                autoComplete="one-time-code"
+                value={resetToken}
+                onChange={(e) => setResetToken(e.target.value)}
+                placeholder="Cole o código de 64 caracteres"
+                className="w-full px-3.5 py-2 text-sm font-mono border border-[#EAE1D5] rounded-lg focus:outline-none focus:border-[#9F1239]"
+              />
+            </div>
+          )}
+
+          {(mode === 'login' || mode === 'register' || mode === 'reset') && (
+            <div>
+              <label className="block text-xs font-medium text-[#260A14] mb-1">Palavra-passe</label>
+              <input
+                type="password"
+                required
+                minLength={8}
+                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Mínimo 8 caracteres"
+                className="w-full px-3.5 py-2 text-sm border border-[#EAE1D5] rounded-lg focus:outline-none focus:border-[#9F1239]"
+              />
+              {mode === 'login' && (
+                <button
+                  type="button"
+                  onClick={() => { setMode('forgot'); setError(''); setNotice(''); }}
+                  className="mt-2 text-xs font-medium text-[#9F1239] hover:underline"
+                >
+                  Esqueceu-se da palavra-passe?
+                </button>
+              )}
+            </div>
+          )}
 
           <button
             type="submit"
@@ -311,10 +361,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             {loading
               ? 'A processar...'
               : mode === 'login'
-              ? 'Entrar no Painel'
-              : accountType === 'vendedor'
-              ? 'Criar Conta de Vendedor'
-              : 'Criar Conta de Cliente'}
+                ? 'Entrar no Painel'
+                : mode === 'register'
+                  ? accountType === 'vendedor' ? 'Criar Conta de Vendedor' : 'Criar Conta de Cliente'
+                  : mode === 'forgot' ? 'Enviar código de recuperação' : 'Alterar palavra-passe'}
           </button>
         </form>
       </div>
