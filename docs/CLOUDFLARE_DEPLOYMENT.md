@@ -1,6 +1,6 @@
 # Cloudflare deployment
 
-BatePorta uses Cloudflare Workers for the frontend edge and API reverse proxy. The Express application and Neon database remain hosted on Vercel.
+BatePorta uses a full Cloudflare Worker (`bateporta-edge`) for the frontend edge and API reverse proxy. The existing `bateporta` Static Assets project is not suitable for this architecture because it does not support runtime variables or bindings. Keep that project unchanged until the new Worker has passed end-to-end tests. The Express application and Neon database remain hosted on Vercel.
 
 ## Build configuration
 
