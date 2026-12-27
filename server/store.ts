@@ -68,7 +68,7 @@ export const DEFAULT_PROMOTIONS: PromotionsConfig = {
   slides: [
     {
       id: 'slide-1',
-      badge: 'PatePortas Angola · Matrimónio Tradicional & Cerimónias',
+      badge: 'BatePorta Angola · Matrimónio Tradicional & Cerimónias',
       headline: 'Celebre a união das famílias com distinção,',
       highlightText: 'do Pedido ao Casamento.',
       subtitle:
@@ -84,7 +84,7 @@ export const DEFAULT_PROMOTIONS: PromotionsConfig = {
       headline: 'Complete toda a Lista do Dote em Kwanzas',
       highlightText: 'com entrega nas 18 províncias.',
       subtitle:
-        'Panos Samakaka de gala, baús de enxoval, fato do pai e bebidas tradicionais com curadoria PatePortas e cupão PATE10 ativo na boutique.',
+        'Panos Samakaka de gala, baús de enxoval, fato do pai e bebidas tradicionais com curadoria BatePorta e cupão PATE10 ativo na boutique.',
       ctaLabel: 'Explorar Boutique Oficial',
       ctaSection: 'loja',
       image: '/src/assets/images/product_alambamento_enxoval_1797244815830.jpg',
@@ -97,7 +97,7 @@ export const DEFAULT_PROMOTIONS: PromotionsConfig = {
       highlightText: 'proposta fechada em Kwanzas.',
       subtitle:
         'A nossa equipa coordena Apresentação, Pedido, Alambamento e Casamento — desde o protocolo dos mais-velhos até ao banquete final.',
-      ctaLabel: 'Solicitar Pacote PatePortas',
+      ctaLabel: 'Solicitar Pacote BatePorta',
       ctaSection: 'pacotes',
       image: '/src/assets/images/product_catering_decor_1797244818628.jpg',
       active: true,
@@ -129,7 +129,7 @@ export const DEFAULT_PROMOTIONS: PromotionsConfig = {
     {
       id: 'disc-1',
       code: 'PATE10',
-      description: '10% de desconto em artigos de Alambamento e Casamento na Boutique PatePortas',
+      description: '10% de desconto em artigos de Alambamento e Casamento na Boutique BatePorta',
       discountPercent: 10,
       minOrderKz: 100000,
       expiresAt: '2027-12-31',
@@ -150,7 +150,7 @@ export const DEFAULT_PROMOTIONS: PromotionsConfig = {
       id: 'pop-1',
       title: 'Campanha Especial de Alambamento & Casamento',
       message:
-        'Aproveite 10% de desconto imediato na Boutique PatePortas em conjuntos de dote, panos Samakaka e alianças em Ouro 18k. Válido para todas as 18 províncias de Angola.',
+        'Aproveite 10% de desconto imediato na Boutique BatePorta em conjuntos de dote, panos Samakaka e alianças em Ouro 18k. Válido para todas as 18 províncias de Angola.',
       couponCode: 'PATE10',
       ctaLabel: 'Aproveitar na Boutique',
       ctaSection: 'loja',
