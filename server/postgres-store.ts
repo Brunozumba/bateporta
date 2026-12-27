@@ -26,7 +26,7 @@ function getSql() {
 async function ensureSchema(): Promise<void> {
   const sql = getSql();
   await sql.transaction([
-    sql\`CREATE TABLE IF NOT EXISTS platform_state (
+    sql`CREATE TABLE IF NOT EXISTS platform_state (
       id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
       admin_password_hash TEXT,
       catalog JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -34,8 +34,8 @@ async function ensureSchema(): Promise<void> {
       promotions JSONB NOT NULL DEFAULT '{"slides":[],"campaigns":[],"discounts":[],"popups":[]}'::jsonb,
       revision BIGINT NOT NULL DEFAULT 0,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )\`,
-    sql\`CREATE TABLE IF NOT EXISTS user_accounts (
+    )`,
+    sql`CREATE TABLE IF NOT EXISTS user_accounts (
       id TEXT PRIMARY KEY,
       name TEXT NOT NULL,
       email TEXT NOT NULL,
@@ -49,10 +49,10 @@ async function ensureSchema(): Promise<void> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       workspace JSONB NOT NULL,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )\`,
-    sql\`CREATE INDEX IF NOT EXISTS user_accounts_status_idx ON user_accounts(status)\`,
-    sql\`CREATE INDEX IF NOT EXISTS user_accounts_account_type_idx ON user_accounts(account_type)\`,
-    sql\`CREATE TABLE IF NOT EXISTS intermediary_relations (
+    )`,
+    sql`CREATE INDEX IF NOT EXISTS user_accounts_status_idx ON user_accounts(status)`,
+    sql`CREATE INDEX IF NOT EXISTS user_accounts_account_type_idx ON user_accounts(account_type)`,
+    sql`CREATE TABLE IF NOT EXISTS intermediary_relations (
       id TEXT PRIMARY KEY,
       host_vendor_id TEXT NOT NULL,
       host_store_name TEXT NOT NULL,
@@ -65,10 +65,10 @@ async function ensureSchema(): Promise<void> {
       notes TEXT,
       created_at DATE NOT NULL DEFAULT CURRENT_DATE,
       UNIQUE (host_vendor_id, intermediary_user_id)
-    )\`,
-    sql\`CREATE INDEX IF NOT EXISTS intermediary_relations_intermediary_idx ON intermediary_relations(intermediary_user_id)\`,
-    sql\`CREATE INDEX IF NOT EXISTS intermediary_relations_host_idx ON intermediary_relations(host_vendor_id)\`,
-    sql\`CREATE TABLE IF NOT EXISTS audit_events (
+    )`,
+    sql`CREATE INDEX IF NOT EXISTS intermediary_relations_intermediary_idx ON intermediary_relations(intermediary_user_id)`,
+    sql`CREATE INDEX IF NOT EXISTS intermediary_relations_host_idx ON intermediary_relations(host_vendor_id)`,
+    sql`CREATE TABLE IF NOT EXISTS audit_events (
       id BIGSERIAL PRIMARY KEY,
       actor_user_id TEXT,
       actor_role TEXT NOT NULL CHECK (actor_role IN ('user', 'admin', 'system')),
@@ -77,8 +77,8 @@ async function ensureSchema(): Promise<void> {
       entity_id TEXT,
       metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )\`,
-    sql\`CREATE INDEX IF NOT EXISTS audit_events_created_at_idx ON audit_events(created_at DESC)\`
+    )`,
+    sql`CREATE INDEX IF NOT EXISTS audit_events_created_at_idx ON audit_events(created_at DESC)`
   ]);
 }
 
@@ -93,13 +93,13 @@ function asJson<T>(value: unknown, fallback: T): T {
 async function loadSnapshot(): Promise<DatabaseRequestContext> {
   const sql = getSql();
   const [stateRows, userRows, relationRows] = await sql.transaction([
-    sql\`SELECT admin_password_hash, catalog, packages, promotions, revision
-        FROM platform_state WHERE id = 1\`,
-    sql\`SELECT id, name, email, phone, account_type, store_name, store_category,
-        password_hash, status, created_at, workspace FROM user_accounts ORDER BY created_at ASC\`,
-    sql\`SELECT id, host_vendor_id, host_store_name, intermediary_user_id,
+    sql`SELECT admin_password_hash, catalog, packages, promotions, revision
+        FROM platform_state WHERE id = 1`,
+    sql`SELECT id, name, email, phone, account_type, store_name, store_category,
+        password_hash, status, created_at, workspace FROM user_accounts ORDER BY created_at ASC`,
+    sql`SELECT id, host_vendor_id, host_store_name, intermediary_user_id,
         intermediary_name, intermediary_email, commission_percent, status,
-        role_type, notes, created_at FROM intermediary_relations ORDER BY created_at ASC\`
+        role_type, notes, created_at FROM intermediary_relations ORDER BY created_at ASC`
   ], { isolationLevel: 'RepeatableRead', readOnly: true });
 
   const state = stateRows[0];
@@ -153,10 +153,10 @@ async function loadSnapshot(): Promise<DatabaseRequestContext> {
 export async function initializePostgresStore(defaults: ServerDatabase): Promise<ServerDatabase> {
   await ensureSchema();
   const sql = getSql();
-  await sql\`INSERT INTO platform_state (id, admin_password_hash, catalog, packages, promotions)
+  await sql`INSERT INTO platform_state (id, admin_password_hash, catalog, packages, promotions)
     VALUES (1, \${defaults.adminPasswordHash}, \${JSON.stringify(defaults.catalog)}::jsonb,
       \${JSON.stringify(defaults.packages)}::jsonb, \${JSON.stringify(defaults.promotions)}::jsonb)
-    ON CONFLICT (id) DO NOTHING\`;
+    ON CONFLICT (id) DO NOTHING`;
   const snapshot = await loadSnapshot();
   return snapshot.db;
 }
@@ -184,7 +184,7 @@ async function persistSnapshot(context: DatabaseRequestContext): Promise<void> {
   const relationIds = db.intermediaries.map((relation) => relation.id);
 
   const queries: any[] = [
-    sql\`UPDATE platform_state
+    sql`UPDATE platform_state
       SET admin_password_hash = \${db.adminPasswordHash},
           catalog = \${JSON.stringify(db.catalog)}::jsonb,
           packages = \${JSON.stringify(db.packages)}::jsonb,
@@ -192,11 +192,11 @@ async function persistSnapshot(context: DatabaseRequestContext): Promise<void> {
           revision = revision + 1,
           updated_at = NOW()
       WHERE id = 1 AND revision = \${context.revision}
-      RETURNING revision\`
+      RETURNING revision`
   ];
 
   for (const user of db.users) {
-    queries.push(sql\`INSERT INTO user_accounts
+    queries.push(sql`INSERT INTO user_accounts
       (id, name, email, phone, account_type, store_name, store_category,
        password_hash, status, created_at, workspace, updated_at)
       SELECT \${user.id}, \${user.name}, \${user.email}, \${user.phone},
@@ -209,15 +209,15 @@ async function persistSnapshot(context: DatabaseRequestContext): Promise<void> {
         account_type = EXCLUDED.account_type, store_name = EXCLUDED.store_name,
         store_category = EXCLUDED.store_category, password_hash = EXCLUDED.password_hash,
         status = EXCLUDED.status, created_at = EXCLUDED.created_at,
-        workspace = EXCLUDED.workspace, updated_at = NOW()\`);
+        workspace = EXCLUDED.workspace, updated_at = NOW()`);
   }
 
-  queries.push(sql\`DELETE FROM intermediary_relations
+  queries.push(sql`DELETE FROM intermediary_relations
     WHERE NOT (id = ANY(\${relationIds}::text[]))
-      AND EXISTS (SELECT 1 FROM platform_state WHERE id = 1 AND revision = \${nextRevision})\`);
+      AND EXISTS (SELECT 1 FROM platform_state WHERE id = 1 AND revision = \${nextRevision})`);
 
   for (const relation of db.intermediaries) {
-    queries.push(sql\`INSERT INTO intermediary_relations
+    queries.push(sql`INSERT INTO intermediary_relations
       (id, host_vendor_id, host_store_name, intermediary_user_id, intermediary_name,
        intermediary_email, commission_percent, status, role_type, notes, created_at)
       SELECT \${relation.id}, \${relation.hostVendorId}, \${relation.hostStoreName},
@@ -234,12 +234,12 @@ async function persistSnapshot(context: DatabaseRequestContext): Promise<void> {
         intermediary_email = EXCLUDED.intermediary_email,
         commission_percent = EXCLUDED.commission_percent,
         status = EXCLUDED.status, role_type = EXCLUDED.role_type,
-        notes = EXCLUDED.notes, created_at = EXCLUDED.created_at\`);
+        notes = EXCLUDED.notes, created_at = EXCLUDED.created_at`);
   }
 
-  queries.push(sql\`DELETE FROM user_accounts
+  queries.push(sql`DELETE FROM user_accounts
     WHERE NOT (id = ANY(\${userIds}::text[]))
-      AND EXISTS (SELECT 1 FROM platform_state WHERE id = 1 AND revision = \${nextRevision})\`);
+      AND EXISTS (SELECT 1 FROM platform_state WHERE id = 1 AND revision = \${nextRevision})`);
 
   const results = await sql.transaction(queries, { isolationLevel: 'Serializable' });
   const updatedState = results[0] as Array<{ revision: number | string }>;
