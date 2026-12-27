@@ -10,11 +10,11 @@ import type {
   PromotionsConfig,
   ServicePackage,
   UserAccountType,
-} from '../src/types';
-import { CATALOG_PRODUCTS } from '../src/data/catalog';
-import { BATEPORTA_PACKAGES } from '../src/data/packages';
-import { INITIAL_STATE } from '../src/data/initialData';
-import { getRequestDatabase, markRequestDatabaseDirty } from './postgres-store';
+} from '../src/types.js';
+import { CATALOG_PRODUCTS } from '../src/data/catalog.js';
+import { BATEPORTA_PACKAGES } from '../src/data/packages.js';
+import { INITIAL_STATE } from '../src/data/initialData.js';
+import { getRequestDatabase, markRequestDatabaseDirty } from './postgres-store.js';
 
 export interface StoredUserRecord {
   id: string;
