@@ -99,6 +99,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
   const [data, setData] = useState<AdminOverviewData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [paymentReferenceDrafts, setPaymentReferenceDrafts] = useState<Record<string, string>>({});
 
   // Request proposal modal
   const [editingRequest, setEditingRequest] = useState<AdminRequestRecord | null>(null);
@@ -183,8 +184,13 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
     orderId: string,
     paymentStatus: PaymentStatus
   ) => {
+    const reference = paymentReferenceDrafts[orderId]?.trim() || '';
+    if (paymentStatus === 'pago' && !reference) {
+      onNotify('Indique a referência ou comprovativo antes de confirmar o pagamento.');
+      return;
+    }
     try {
-      await updateAdminOrderPaymentStatus(adminToken, orderId, paymentStatus);
+      await updateAdminOrderPaymentStatus(adminToken, orderId, paymentStatus, reference || undefined);
       onNotify(`Pagamento da encomenda #${orderId} actualizado para ${paymentStatus}.`);
       loadData();
     } catch (err) {
@@ -700,9 +706,19 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                               </td>
                               <td className="py-3.5 px-4 text-xs text-[#5C5B57]">
                                 <p>{PAYMENT_METHOD_LABEL[order.paymentMethod]}</p>
-                                {order.paymentReference && (
-                                  <p className="font-mono text-[#141413]">{order.paymentReference}</p>
-                                )}
+                                <input
+                                  type="text"
+                                  aria-label={`Referência ou comprovativo do pagamento ${order.id}`}
+                                  value={paymentReferenceDrafts[order.id] ?? order.paymentReference ?? ''}
+                                  onChange={(e) =>
+                                    setPaymentReferenceDrafts((current) => ({
+                                      ...current,
+                                      [order.id]: e.target.value,
+                                    }))
+                                  }
+                                  placeholder="Referência / comprovativo"
+                                  className="mt-2 w-full max-w-[180px] px-2 py-1 text-xs bg-white border border-[#E5E3DD] rounded-md"
+                                />
                                 <select
                                   aria-label={`Estado do pagamento da encomenda ${order.id}`}
                                   value={order.paymentStatus || 'pendente'}
