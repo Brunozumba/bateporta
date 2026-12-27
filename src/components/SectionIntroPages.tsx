@@ -11,7 +11,7 @@ import {
   QuindaBasketIcon,
   SamakakaDiamondIcon,
 } from './AfricanMotifs';
-import { BatePortaLogo } from './BatePortaLogo';
+import { BatePortaLogo } from './PatePortasLogo';
 
 interface IntroNavigationProps {
   onOpenAuth: (mode: 'login' | 'register') => void;
