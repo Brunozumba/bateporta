@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
-import { createApp } from '../server';
+// Explicit .ts extension avoids Node ESM resolving the sibling ./server/ directory.
+import { createApp } from '../server.ts';
 
 let appPromise: ReturnType<typeof createApp> | undefined;
 
