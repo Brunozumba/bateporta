@@ -98,6 +98,20 @@ export function loginUser(payload: { email: string; password: string }) {
   });
 }
 
+export function requestPasswordReset(email: string) {
+  return apiJson<{ message: string }>('/api/auth/password-reset/request', {
+    method: 'POST',
+    body: { email },
+  });
+}
+
+export function confirmPasswordReset(token: string, password: string) {
+  return apiJson<{ message: string }>('/api/auth/password-reset/confirm', {
+    method: 'POST',
+    body: { token, password },
+  });
+}
+
 export function saveUserWorkspace(token: string, workspace: AppState) {
   return apiJson<{ workspace: AppState }>('/api/user/workspace', {
     method: 'PUT',
