@@ -14,6 +14,7 @@ import type {
 import { CATALOG_PRODUCTS } from '../src/data/catalog';
 import { PATEPORTAS_PACKAGES } from '../src/data/packages';
 import { INITIAL_STATE } from '../src/data/initialData';
+import { getRequestDatabase, markRequestDatabaseDirty } from './postgres-store';
 
 export interface StoredUserRecord {
   id: string;
@@ -277,7 +278,7 @@ export function cloneInitialWorkspace(userName: string, province = 'Luanda'): Ap
   return cloned;
 }
 
-function createDefaultDb(): ServerDatabase {
+export function createDefaultDb(): ServerDatabase {
   return {
     adminPasswordHash: null,
     users: [],
@@ -290,7 +291,13 @@ function createDefaultDb(): ServerDatabase {
 
 let cachedDb: ServerDatabase | null = null;
 
+export function setCachedDb(db: ServerDatabase): void {
+  cachedDb = db;
+}
+
 export function getDb(): ServerDatabase {
+  const requestDb = getRequestDatabase();
+  if (requestDb) return requestDb;
   if (cachedDb) return cachedDb;
   try {
     const safeFile = ensureConfinedPath(DB_FILE, DATA_DIR);
@@ -350,6 +357,10 @@ export function getDb(): ServerDatabase {
 }
 
 export function persistDb(): void {
+  if (process.env.DATABASE_URL) {
+    markRequestDatabaseDirty();
+    return;
+  }
   if (!cachedDb) return;
   try {
     const safeDir = ensureConfinedPath(DATA_DIR, process.cwd());
