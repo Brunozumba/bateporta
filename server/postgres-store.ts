@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { neon } from '@neondatabase/serverless';
 import type { NextFunction, Request, Response } from 'express';
 import type { ServerDatabase } from './store';
@@ -48,11 +48,22 @@ async function ensureSchema(): Promise<void> {
       store_name TEXT,
       store_category TEXT,
       password_hash TEXT NOT NULL,
+      token_version INTEGER NOT NULL DEFAULT 0,
       status TEXT NOT NULL DEFAULT 'ativo' CHECK (status IN ('ativo', 'suspenso')),
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       workspace JSONB NOT NULL,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )`,
+    sql`ALTER TABLE user_accounts ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0`,
+    sql`CREATE TABLE IF NOT EXISTS password_reset_tokens (
+      token_hash TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES user_accounts(id) ON DELETE CASCADE,
+      expires_at TIMESTAMPTZ NOT NULL,
+      consumed_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )`,
+    sql`CREATE INDEX IF NOT EXISTS password_reset_tokens_user_idx ON password_reset_tokens(user_id)`,
+    sql`CREATE INDEX IF NOT EXISTS password_reset_tokens_expiry_idx ON password_reset_tokens(expires_at)`,
     sql`CREATE INDEX IF NOT EXISTS user_accounts_status_idx ON user_accounts(status)`,
     sql`CREATE INDEX IF NOT EXISTS user_accounts_account_type_idx ON user_accounts(account_type)`,
     sql`CREATE TABLE IF NOT EXISTS intermediary_relations (
@@ -99,7 +110,7 @@ async function loadSnapshot(): Promise<DatabaseRequestContext> {
     sql`SELECT admin_password_hash, catalog, packages, promotions, revision
         FROM platform_state WHERE id = 1`,
     sql`SELECT id, name, email, phone, account_type, store_name, store_category,
-        password_hash, status, created_at, workspace FROM user_accounts ORDER BY created_at ASC`,
+        password_hash, token_version, status, created_at, workspace FROM user_accounts ORDER BY created_at ASC`,
     sql`SELECT id, host_vendor_id, host_store_name, intermediary_user_id,
         intermediary_name, intermediary_email, commission_percent, status,
         role_type, notes, created_at FROM intermediary_relations ORDER BY created_at ASC`
@@ -118,6 +129,7 @@ async function loadSnapshot(): Promise<DatabaseRequestContext> {
     storeName: row.store_name || undefined,
     storeCategory: row.store_category || undefined,
     passwordHash: row.password_hash,
+    tokenVersion: Number(row.token_version || 0),
     status: row.status,
     createdAt: new Date(row.created_at).toISOString().slice(0, 10),
     workspace: asJson(row.workspace, {} as ServerDatabase['users'][number]['workspace'])
@@ -205,17 +217,17 @@ async function persistSnapshot(context: DatabaseRequestContext): Promise<void> {
   for (const user of db.users) {
     queries.push(sql`INSERT INTO user_accounts
       (id, name, email, phone, account_type, store_name, store_category,
-       password_hash, status, created_at, workspace, updated_at)
+       password_hash, token_version, status, created_at, workspace, updated_at)
       SELECT ${user.id}, ${user.name}, ${user.email}, ${user.phone},
         ${user.accountType}, ${user.storeName || null}, ${user.storeCategory || null},
-        ${user.passwordHash}, ${user.status}, ${user.createdAt}::date,
+        ${user.passwordHash}, ${user.tokenVersion || 0}, ${user.status}, ${user.createdAt}::date,
         ${JSON.stringify(user.workspace)}::jsonb, NOW()
       WHERE EXISTS (SELECT 1 FROM platform_state WHERE id = 1 AND revision = ${nextRevision})
       ON CONFLICT (id) DO UPDATE SET
         name = EXCLUDED.name, email = EXCLUDED.email, phone = EXCLUDED.phone,
         account_type = EXCLUDED.account_type, store_name = EXCLUDED.store_name,
         store_category = EXCLUDED.store_category, password_hash = EXCLUDED.password_hash,
-        status = EXCLUDED.status, created_at = EXCLUDED.created_at,
+        token_version = EXCLUDED.token_version, status = EXCLUDED.status, created_at = EXCLUDED.created_at,
         workspace = EXCLUDED.workspace, updated_at = NOW()`);
   }
 
@@ -268,6 +280,45 @@ async function persistSnapshot(context: DatabaseRequestContext): Promise<void> {
   context.dirty = false;
 }
 
+
+
+export async function createPasswordResetToken(email: string): Promise<{ token: string; email: string; name: string } | null> {
+  const sql = getSql();
+  const users = await sql`SELECT id, email, name FROM user_accounts
+    WHERE email_normalized = LOWER(BTRIM(${email})) LIMIT 1`;
+  const user = users[0];
+  if (!user) return null;
+
+  const token = randomBytes(32).toString('hex');
+  const tokenHash = createHash('sha256').update(token).digest('hex');
+  await sql.transaction([
+    sql`DELETE FROM password_reset_tokens
+      WHERE user_id = ${user.id} OR expires_at < NOW()`,
+    sql`INSERT INTO password_reset_tokens (token_hash, user_id, expires_at)
+      VALUES (${tokenHash}, ${user.id}, NOW() + INTERVAL '15 minutes')`
+  ]);
+  return { token, email: user.email, name: user.name };
+}
+
+export async function consumePasswordResetToken(token: string, passwordHash: string): Promise<boolean> {
+  const tokenHash = createHash('sha256').update(token).digest('hex');
+  const sql = getSql();
+  const rows = await sql`WITH used AS (
+      UPDATE password_reset_tokens
+      SET consumed_at = NOW()
+      WHERE token_hash = ${tokenHash}
+        AND consumed_at IS NULL
+        AND expires_at > NOW()
+      RETURNING user_id
+    )
+    UPDATE user_accounts
+    SET password_hash = ${passwordHash},
+        token_version = token_version + 1,
+        updated_at = NOW()
+    WHERE id = (SELECT user_id FROM used)
+    RETURNING id`;
+  return rows.length > 0;
+}
 
 export async function consumeAuthAttempt(ipAddress: string): Promise<{ allowed: boolean; attempts: number }> {
   const secret = process.env.SESSION_SECRET?.trim();
