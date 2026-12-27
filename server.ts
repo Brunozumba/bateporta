@@ -1499,7 +1499,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(process.cwd(), 'dist');
+    const distDir = path.resolve(process.cwd(), 'public');
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
       const indexPath = path.resolve(distDir, 'index.html');
