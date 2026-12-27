@@ -40,7 +40,13 @@ import type {
   VendorStoreDirectoryItem,
 } from './src/types';
 import { getDeliveryFeeKz } from './src/utils/format';
-import { consumeAuthAttempt, initializePostgresStore, withDatabaseRequest } from './server/postgres-store';
+import {
+  consumeAuthAttempt,
+  consumePasswordResetToken,
+  createPasswordResetToken,
+  initializePostgresStore,
+  withDatabaseRequest,
+} from './server/postgres-store';
 
 interface AuthenticatedRequest extends Request {
   auth?: AuthTokenPayload;
@@ -162,6 +168,38 @@ function requireAdmin(req: AuthenticatedRequest, res: Response, next: NextFuncti
   }
   req.auth = payload;
   next();
+}
+
+async function sendPasswordResetEmail(to: string, token: string): Promise<void> {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  const from = process.env.RESEND_FROM_EMAIL?.trim();
+  if (!apiKey || !from) {
+    throw new Error('PASSWORD_RESET_EMAIL_NOT_CONFIGURED');
+  }
+
+  const response = await fetch('https://api.resend.com/emails', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      from,
+      to: [to],
+      subject: 'Código de recuperação da conta BatePorta',
+      html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#260A14">
+        <h2>Recuperação da conta BatePorta</h2>
+        <p>Use o código abaixo para definir uma nova palavra-passe:</p>
+        <p style="font-size:24px;font-weight:bold;letter-spacing:3px">${token}</p>
+        <p>O código expira em 15 minutos e só pode ser utilizado uma vez.</p>
+        <p>Se não pediu esta alteração, ignore esta mensagem.</p>
+      </div>`,
+    }),
+  });
+
+  if (!response.ok) {
+    throw new Error(`PASSWORD_RESET_EMAIL_FAILED_${response.status}`);
+  }
 }
 
 function getEnvAdminPasscode(): string {
@@ -465,6 +503,53 @@ async function startServer() {
       },
       workspace: user.workspace,
     });
+  });
+
+  app.post('/api/auth/password-reset/request', rateLimitAuth, async (req, res) => {
+    const email = sanitizeStr(req.body?.email, 160).toLowerCase();
+    if (!isValidEmail(email)) {
+      res.status(400).json({ error: 'Indique um endereço de e-mail válido.' });
+      return;
+    }
+
+    try {
+      const reset = await createPasswordResetToken(email);
+      if (reset) await sendPasswordResetEmail(reset.email, reset.token);
+      res.json({
+        message: 'Se existir uma conta com este e-mail, receberá um código de recuperação válido por 15 minutos.',
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '';
+      if (message === 'PASSWORD_RESET_EMAIL_NOT_CONFIGURED') {
+        res.status(503).json({
+          error: 'A recuperação por e-mail ainda não está configurada. Contacte o suporte BatePorta.',
+        });
+        return;
+      }
+      console.error('BatePorta password reset email error:', message);
+      res.status(503).json({ error: 'Não foi possível enviar o código. Tente novamente mais tarde.' });
+    }
+  });
+
+  app.post('/api/auth/password-reset/confirm', rateLimitAuth, async (req, res) => {
+    const token = sanitizeStr(req.body?.token, 128);
+    const password = typeof req.body?.password === 'string' ? req.body.password : '';
+    if (!token || password.length < 8 || password.length > 128) {
+      res.status(400).json({ error: 'Indique o código recebido e uma palavra-passe com 8 a 128 caracteres.' });
+      return;
+    }
+
+    try {
+      const changed = await consumePasswordResetToken(token, hashPassword(password));
+      if (!changed) {
+        res.status(400).json({ error: 'Código inválido, expirado ou já utilizado. Peça um novo código.' });
+        return;
+      }
+      res.json({ message: 'Palavra-passe alterada. Entre novamente com a nova palavra-passe.' });
+    } catch (error) {
+      console.error('BatePorta password reset confirmation error:', error);
+      res.status(503).json({ error: 'Não foi possível alterar a palavra-passe. Tente novamente.' });
+    }
   });
 
   app.get('/api/auth/me', requireUser, (req: AuthenticatedRequest, res) => {
